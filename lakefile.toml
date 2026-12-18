@@ -4,7 +4,7 @@ defaultTargets = ["AwsLcProofs"]
 [[require]]
 name = "isakit"
 git = "https://github.com/zyedidia/isakit"
-rev = "050126679b4d2e38e268556c763c15b346c83e72"
+rev = "b49bf6361791f31455907418635f38e9e14b852e"
 subDir = "lean"
 
 [[lean_lib]]

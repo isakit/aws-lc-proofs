@@ -13,8 +13,8 @@ namespace AwsLc.GcmInitV8
 
 open Model Isakit
 
-theorem update2_eq_update2 {f : BitVec 5 → BitVec 2048} {i j : BitVec 5}
-    {a b c d : BitVec 2048} (h : i ≠ j) :
+theorem update2_eq_update2 {α β : Type} [DecidableEq α] {f : α → β}
+    {i j : α} {a b c d : β} (h : i ≠ j) :
     Isakit.update (Isakit.update f i a) j b =
       Isakit.update (Isakit.update f i c) j d ↔ a = c ∧ b = d := by
   constructor
@@ -34,13 +34,49 @@ as an instruction of Advanced SIMD writes it. -/
 def setV (s : State) (i : BitVec 5) (v : BitVec 128) : State :=
   { s with Z := Isakit.update s.Z i (0#1920 ++ v) }
 
-theorem update_eq_update {f : BitVec 5 → BitVec 2048} {i : BitVec 5}
-    {v w : BitVec 2048} : Isakit.update f i v = Isakit.update f i w ↔ v = w := by
+theorem update_eq_update {α β : Type} [DecidableEq α] {f : α → β} {i : α}
+    {v w : β} : Isakit.update f i v = Isakit.update f i w ↔ v = w := by
   constructor
   · intro h
     simpa using congrFun h i
   · intro h
     rw [h]
+
+theorem update3_eq_update3 {α β : Type} [DecidableEq α] {f : α → β}
+    {i j k : α} {a b c d e g : β} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k) :
+    Isakit.update (Isakit.update (Isakit.update f i a) j b) k c =
+      Isakit.update (Isakit.update (Isakit.update f i d) j e) k g ↔
+        a = d ∧ b = e ∧ c = g := by
+  constructor
+  · intro h
+    have hi := congrFun h i
+    have hj := congrFun h j
+    have hk := congrFun h k
+    simp [Isakit.update, hij, hik, hjk, Ne.symm hij, Ne.symm hik,
+      Ne.symm hjk] at hi hj hk
+    exact ⟨hi, hj, hk⟩
+  · rintro ⟨rfl, rfl, rfl⟩
+    rfl
+
+theorem update4_eq_update4 {α β : Type} [DecidableEq α] {f : α → β}
+    {i j k l : α} {a b c d a' b' c' d' : β} (hij : i ≠ j) (hik : i ≠ k)
+    (hil : i ≠ l) (hjk : j ≠ k) (hjl : j ≠ l) (hkl : k ≠ l) :
+    Isakit.update (Isakit.update (Isakit.update (Isakit.update f i a) j b) k c)
+        l d =
+      Isakit.update (Isakit.update (Isakit.update (Isakit.update f i a') j b')
+        k c') l d' ↔ a = a' ∧ b = b' ∧ c = c' ∧ d = d' := by
+  constructor
+  · intro h
+    have hi := congrFun h i
+    have hj := congrFun h j
+    have hk := congrFun h k
+    have hl := congrFun h l
+    simp [Isakit.update, hij, hik, hil, hjk, hjl, hkl, Ne.symm hij,
+      Ne.symm hik, Ne.symm hil, Ne.symm hjk, Ne.symm hjl, Ne.symm hkl]
+      at hi hj hk hl
+    exact ⟨hi, hj, hk, hl⟩
+  · rintro ⟨rfl, rfl, rfl, rfl⟩
+    rfl
 
 theorem lo_low128 (x : BitVec 2048) :
     (x.extractLsb' 0 128).extractLsb' 0 64 = x.extractLsb' 0 64 := by
@@ -59,9 +95,10 @@ theorem read_128 (m : Memory) (a : BitVec 64) :
 equations of the values that differ. -/
 macro "inst_simp" : tactic => `(tactic| (
   simp only [setV, V, lo, hi, swap, kar, rev64, shl2d, ushr2d, sshr4s, dup4s,
-    word, memoryEnv_Mem_64, memoryEnv_Mem_set_64, read_128, BitVec.add_assoc,
-    BitVec.reduceAdd, Result.mk.injEq, State.mk.injEq, update_eq_update,
-    update2_eq_update2, ne_eq, BitVec.reduceEq, not_false_eq_true, lo_low128, hi_low128, and_true,
+    word, subC, subV, addC, addV, memoryEnv_Mem_64, memoryEnv_Mem_set_64,
+    read_128, BitVec.add_assoc, BitVec.reduceAdd, Result.mk.injEq,
+    State.mk.injEq, update_eq_update, update2_eq_update2, update3_eq_update3,
+    update4_eq_update4, ne_eq, BitVec.reduceEq, not_false_eq_true, lo_low128, hi_low128, and_true,
     true_and]))
 
 /-- Proves the statement about a root whose values `bv_decide` can compare. -/

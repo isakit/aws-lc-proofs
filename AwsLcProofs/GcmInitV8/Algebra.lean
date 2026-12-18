@@ -20,10 +20,6 @@ theorem twistImpl_eq (H : BitVec 128) : twistImpl (swap H) = twist H := by
   unfold bytes16
   split <;> bv_decide
 
-theorem swap_swap (x : BitVec 128) : swap (swap x) = x := by
-  simp only [swap]
-  bv_decide
-
 theorem lo_xor_swap (x : BitVec 128) : lo (x ^^^ swap x) = kar x := by
   simp only [lo, swap, kar, hi]
   bv_decide

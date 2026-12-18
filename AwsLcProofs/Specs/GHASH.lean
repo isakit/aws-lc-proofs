@@ -1,8 +1,9 @@
 import AwsLcProofs.Bits
 
 /-!
-The multiplication of GHASH from NIST SP 800-38D, and the representation of
-the hash key that the AArch64 implementations of AWS-LC use.
+The multiplication of GHASH from NIST SP 800-38D, GHASH of a list of blocks,
+and the representation of the hash key that the AArch64 implementations of
+AWS-LC use.
 
 A block is a bitvector whose most significant bit is the first bit of the
 block in the bit string of SP 800-38D, so that the bytes of a block in memory
@@ -42,6 +43,11 @@ def twist (H : BitVec 128) : BitVec 128 :=
   (H <<< 1) ^^^ (if H.getLsbD 127 then 0xc2000000000000000000000000000001#128
     else 0#128)
 
+/-- GHASH of SP 800-38D from the value `X` in place of zero, which adds each
+block to the value and multiplies the sum by the hash key `H`. -/
+def ghash (H X : BitVec 128) (blocks : List (BitVec 128)) : BitVec 128 :=
+  blocks.foldl (fun x b => mul (x ^^^ b) H) X
+
 /-! The values of test case 2 of the GCM specification, where `H` is the
 encryption of the zero block under the zero key, the ciphertext is one block,
 and the second block of GHASH is the lengths. -/
@@ -52,6 +58,10 @@ example : mul 0x0388dace60b6a392f328c2b971b2fe78#128
 
 example : mul (0x5e2ec746917062882c85b0685353deb7#128 ^^^ 0x80#128)
     0x66e94bd4ef8a2c3b884cfa59ca342b2e#128 =
+    0xf38cbb1ad69223dcc3457ae5b6b0f885#128 := by decide +kernel
+
+example : ghash 0x66e94bd4ef8a2c3b884cfa59ca342b2e#128 0#128
+    [0x0388dace60b6a392f328c2b971b2fe78#128, 0x80#128] =
     0xf38cbb1ad69223dcc3457ae5b6b0f885#128 := by decide +kernel
 
 example : swap (twist 0x66e94bd4ef8a2c3b884cfa59ca342b2e#128) =

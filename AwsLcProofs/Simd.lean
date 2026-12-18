@@ -35,4 +35,25 @@ irreducible so that the execution of a program keeps it symbolic. -/
 product of Karatsuba multiplication. -/
 def kar (x : BitVec 128) : BitVec 64 := hi x ^^^ lo x
 
+theorem kar_xor (a b : BitVec 128) : kar (a ^^^ b) = kar a ^^^ kar b := by
+  simp only [kar, hi, lo]
+  bv_decide
+
+/-- The low 128 bits of a vector register that an instruction of Advanced
+SIMD writes. -/
+theorem low128_append (v : BitVec 128) : (0#1920 ++ v).extractLsb' 0 128 = v := by
+  bv_decide
+
+/-- The carry of `a - b`, which is set when the subtraction does not borrow. -/
+def subC (a b : BitVec 64) : Bool := BitVec.ule b a
+
+/-- The signed overflow of `a - b`. -/
+def subV (a b : BitVec 64) : Bool := (a.msb != b.msb) && ((a - b).msb != a.msb)
+
+/-- The carry of `a + b`. -/
+def addC (a b : BitVec 64) : Bool := BitVec.ult (a + b) a
+
+/-- The signed overflow of `a + b`. -/
+def addV (a b : BitVec 64) : Bool := (a.msb == b.msb) && ((a + b).msb != a.msb)
+
 end AwsLc

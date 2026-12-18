@@ -10,7 +10,7 @@ rewrites each instruction with its effect.
 
 Usage: insts.py OBJECT SYMBOL MODULE
 
-MODULE names the Lean module under AwsLcProofs whose Model.lean is the model
+SYMBOL may list several functions separated by commas. MODULE names the Lean module under AwsLcProofs whose Model.lean is the model
 of the function. The lemmas are written to Insts.lean in its directory.
 """
 
@@ -34,8 +34,8 @@ namespace AwsLc.{module}
 
 open Model Isakit
 
-theorem update2_eq_update2 {{f : BitVec 5 → BitVec 2048}} {{i j : BitVec 5}}
-    {{a b c d : BitVec 2048}} (h : i ≠ j) :
+theorem update2_eq_update2 {{α β : Type}} [DecidableEq α] {{f : α → β}}
+    {{i j : α}} {{a b c d : β}} (h : i ≠ j) :
     Isakit.update (Isakit.update f i a) j b =
       Isakit.update (Isakit.update f i c) j d ↔ a = c ∧ b = d := by
   constructor
@@ -55,13 +55,49 @@ as an instruction of Advanced SIMD writes it. -/
 def setV (s : State) (i : BitVec 5) (v : BitVec 128) : State :=
   {{ s with Z := Isakit.update s.Z i (0#1920 ++ v) }}
 
-theorem update_eq_update {{f : BitVec 5 → BitVec 2048}} {{i : BitVec 5}}
-    {{v w : BitVec 2048}} : Isakit.update f i v = Isakit.update f i w ↔ v = w := by
+theorem update_eq_update {{α β : Type}} [DecidableEq α] {{f : α → β}} {{i : α}}
+    {{v w : β}} : Isakit.update f i v = Isakit.update f i w ↔ v = w := by
   constructor
   · intro h
     simpa using congrFun h i
   · intro h
     rw [h]
+
+theorem update3_eq_update3 {{α β : Type}} [DecidableEq α] {{f : α → β}}
+    {{i j k : α}} {{a b c d e g : β}} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k) :
+    Isakit.update (Isakit.update (Isakit.update f i a) j b) k c =
+      Isakit.update (Isakit.update (Isakit.update f i d) j e) k g ↔
+        a = d ∧ b = e ∧ c = g := by
+  constructor
+  · intro h
+    have hi := congrFun h i
+    have hj := congrFun h j
+    have hk := congrFun h k
+    simp [Isakit.update, hij, hik, hjk, Ne.symm hij, Ne.symm hik,
+      Ne.symm hjk] at hi hj hk
+    exact ⟨hi, hj, hk⟩
+  · rintro ⟨rfl, rfl, rfl⟩
+    rfl
+
+theorem update4_eq_update4 {{α β : Type}} [DecidableEq α] {{f : α → β}}
+    {{i j k l : α}} {{a b c d a' b' c' d' : β}} (hij : i ≠ j) (hik : i ≠ k)
+    (hil : i ≠ l) (hjk : j ≠ k) (hjl : j ≠ l) (hkl : k ≠ l) :
+    Isakit.update (Isakit.update (Isakit.update (Isakit.update f i a) j b) k c)
+        l d =
+      Isakit.update (Isakit.update (Isakit.update (Isakit.update f i a') j b')
+        k c') l d' ↔ a = a' ∧ b = b' ∧ c = c' ∧ d = d' := by
+  constructor
+  · intro h
+    have hi := congrFun h i
+    have hj := congrFun h j
+    have hk := congrFun h k
+    have hl := congrFun h l
+    simp [Isakit.update, hij, hik, hil, hjk, hjl, hkl, Ne.symm hij,
+      Ne.symm hik, Ne.symm hil, Ne.symm hjk, Ne.symm hjl, Ne.symm hkl]
+      at hi hj hk hl
+    exact ⟨hi, hj, hk, hl⟩
+  · rintro ⟨rfl, rfl, rfl, rfl⟩
+    rfl
 
 theorem lo_low128 (x : BitVec 2048) :
     (x.extractLsb' 0 128).extractLsb' 0 64 = x.extractLsb' 0 64 := by
@@ -80,9 +116,10 @@ theorem read_128 (m : Memory) (a : BitVec 64) :
 equations of the values that differ. -/
 macro "inst_simp" : tactic => `(tactic| (
   simp only [setV, V, lo, hi, swap, kar, rev64, shl2d, ushr2d, sshr4s, dup4s,
-    word, memoryEnv_Mem_64, memoryEnv_Mem_set_64, read_128, BitVec.add_assoc,
-    BitVec.reduceAdd, Result.mk.injEq, State.mk.injEq, update_eq_update,
-    update2_eq_update2, ne_eq, BitVec.reduceEq, not_false_eq_true, lo_low128, hi_low128, and_true,
+    word, subC, subV, addC, addV, memoryEnv_Mem_64, memoryEnv_Mem_set_64,
+    read_128, BitVec.add_assoc, BitVec.reduceAdd, Result.mk.injEq,
+    State.mk.injEq, update_eq_update, update2_eq_update2, update3_eq_update3,
+    update4_eq_update4,{pstate} ne_eq, BitVec.reduceEq, not_false_eq_true, lo_low128, hi_low128, and_true,
     true_and]))
 
 /-- Proves the statement about a root whose values `bv_decide` can compare. -/
@@ -113,7 +150,9 @@ def disassemble(obj, symbol):
     for line in out.splitlines():
         m = re.match(r"\s*([0-9a-f]+):\s+([0-9a-f]{8})\s+(.*)", line)
         if m and start <= int(m.group(1), 16) < start + size:
-            insts.append((int(m.group(2), 16), " ".join(m.group(3).split())))
+            asm = m.group(3).split("//")[0]
+            insts.append((int(m.group(1), 16), int(m.group(2), 16),
+                          " ".join(asm.split())))
     if len(insts) * 4 != size:
         sys.exit(f"error: {symbol} has {size} bytes but {len(insts)} "
                  "instructions were disassembled")
@@ -146,6 +185,19 @@ def arrangement(ops, *allowed):
             raise Unsupported(op)
 
 
+def xreg(text):
+    """Returns the value of a general-purpose register operand."""
+    if text == "xzr":
+        return "0#64"
+    if not re.fullmatch(r"x\d+", text):
+        raise Unsupported(text)
+    return f"(s.R {reg(text)})"
+
+
+CONDITIONS = {"eq": "s.PSTATE.Z", "ne": "!s.PSTATE.Z", "hs": "s.PSTATE.C",
+              "lo": "!s.PSTATE.C"}
+
+
 def imm(text):
     if not text.startswith("#"):
         raise Unsupported(text)
@@ -174,9 +226,20 @@ def address(base, offset):
     return f"(s.R {base})" if offset == 0 else f"(s.R {base} + {offset}#64)"
 
 
-def effect(asm):
-    """Returns the right side of the lemma of an instruction and whether it
-    needs the hypothesis about the link register."""
+def literal64(value):
+    return f"{value % (1 << 64):#x}#64"
+
+
+def flags(kind, a, b):
+    """Returns the updates of the flags of `a - b` or `a + b`."""
+    op = "-" if kind == "sub" else "+"
+    return (f"PSTATE.C := {kind}C {a} {b}, PSTATE.N := ({a} {op} {b}).msb, "
+            f"PSTATE.V := {kind}V {a} {b}, PSTATE.Z := ({a} {op} {b} == 0#64)")
+
+
+def effect(asm, addr=0):
+    """Returns the right side of the lemma of an instruction and the
+    hypothesis it needs about the target of a branch, if any."""
     mnemonic, _, rest = asm.partition(" ")
     ops = operands(rest)
     retired = lambda state, mem="m": f"⟨.Retired, {state}, {mem}⟩"
@@ -184,18 +247,18 @@ def effect(asm):
     if mnemonic in ("eor", "and", "orr"):
         arrangement(ops, "16b")
         sym = {"eor": "^^^", "and": "&&&", "orr": "|||"}[mnemonic]
-        return set_v(ops[0], f"({v(ops[1])} {sym} {v(ops[2])})"), False
+        return set_v(ops[0], f"({v(ops[1])} {sym} {v(ops[2])})"), None
     if mnemonic == "ext" and len(ops) == 4 and imm(ops[3]) == 8:
         arrangement(ops[:3], "16b")
         if reg(ops[1]) == reg(ops[2]):
-            return set_v(ops[0], f"(swap {v(ops[1])})"), False
-        return set_v(ops[0], f"(lo {v(ops[2])} ++ hi {v(ops[1])})"), False
+            return set_v(ops[0], f"(swap {v(ops[1])})"), None
+        return set_v(ops[0], f"(lo {v(ops[2])} ++ hi {v(ops[1])})"), None
     if mnemonic in ("pmull", "pmull2"):
         arrangement(ops[:1], "1q")
         arrangement(ops[1:], "1d" if mnemonic == "pmull" else "2d")
         half = "lo" if mnemonic == "pmull" else "hi"
         return set_v(ops[0], f"(Isakit.clmul 128 ({half} {v(ops[1])}) "
-                             f"({half} {v(ops[2])}))"), False
+                             f"({half} {v(ops[2])}))"), None
     if mnemonic == "mov":
         d = re.fullmatch(r"(v\d+)\.d\[(\d)\]", ops[0])
         n = re.fullmatch(r"(v\d+)\.d\[(\d)\]", ops[1])
@@ -205,26 +268,26 @@ def effect(asm):
                 value = f"(hi {v(d.group(1))} ++ {part})"
             else:
                 value = f"({part} ++ lo {v(d.group(1))})"
-            return set_v(d.group(1), value), False
+            return set_v(d.group(1), value), None
     if mnemonic in ("shl", "ushr") and len(ops) == 3:
         arrangement(ops[:2], "2d")
         fn = "shl2d" if mnemonic == "shl" else "ushr2d"
-        return set_v(ops[0], f"({fn} {imm(ops[2])} {v(ops[1])})"), False
+        return set_v(ops[0], f"({fn} {imm(ops[2])} {v(ops[1])})"), None
     if mnemonic == "sshr" and len(ops) == 3:
         arrangement(ops[:2], "4s")
-        return set_v(ops[0], f"(sshr4s {imm(ops[2])} {v(ops[1])})"), False
+        return set_v(ops[0], f"(sshr4s {imm(ops[2])} {v(ops[1])})"), None
     if mnemonic == "dup" and len(ops) == 2:
         arrangement(ops[:1], "4s")
         n = re.fullmatch(r"(v\d+)\.s\[(\d)\]", ops[1])
         if not n:
             raise Unsupported(ops[1])
-        return set_v(ops[0], f"(dup4s {n.group(2)} {v(n.group(1))})"), False
+        return set_v(ops[0], f"(dup4s {n.group(2)} {v(n.group(1))})"), None
     if mnemonic == "movi" and len(ops) == 2:
         arrangement(ops[:1], "16b")
-        return set_v(ops[0], f"(bytes16 {imm(ops[1]):#x}#8)"), False
+        return set_v(ops[0], f"(bytes16 {imm(ops[1]):#x}#8)"), None
     if mnemonic == "rev64":
         arrangement(ops, "16b")
-        return set_v(ops[0], f"(rev64 {v(ops[1])})"), False
+        return set_v(ops[0], f"(rev64 {v(ops[1])})"), None
     if mnemonic in ("ld1", "st1"):
         if not re.fullmatch(r"\{[^{}]*\}", ops[0]) or \
                 not re.fullmatch(r"\[x\d+\]", ops[1]):
@@ -232,12 +295,17 @@ def effect(asm):
         regs = [r.strip() for r in ops[0].strip("{} ").split(",")]
         arrangement(regs, "2d")
         base = reg(ops[1].strip("[]"))
-        if mnemonic == "ld1" and len(ops) == 2:
+        if mnemonic == "ld1" and len(ops) in (2, 3):
             state = "s"
             for k, r in enumerate(regs):
                 state = f"setV ({state}) {reg(r)} (m.read {address(base, 16 * k)} 128)" \
                     if k else f"setV s {reg(r)} (m.read {address(base, 0)} 128)"
-            return retired(state), False
+            if len(ops) == 3:
+                step = (literal64(imm(ops[2])) if ops[2].startswith("#")
+                        else xreg(ops[2]))
+                state = (f"{{ {state} with R := Isakit.update s.R {base} "
+                         f"(s.R {base} + {step}) }}")
+            return retired(state), None
         if mnemonic == "st1":
             mem = "m"
             for k, r in enumerate(regs):
@@ -247,10 +315,46 @@ def effect(asm):
             if len(ops) == 3:
                 state = (f"{{ s with R := Isakit.update s.R {base} "
                          f"(s.R {base} + {imm(ops[2])}#64) }}")
-            return retired(state, f"({mem})"), False
+            return retired(state, f"({mem})"), None
     if mnemonic == "ret" and not ops:
         return retired("{ s with BTypeNext := 0#2, Branchtypetaken := "
-                       ".BranchType_RET, PC := s.R 30#5 }"), True
+                       ".BranchType_RET, PC := s.R 30#5 }"), \
+            "(s.R 30#5).extractLsb' 55 9 = 0#9"
+    if mnemonic in ("cmp", "subs", "adds") and ops[-1].startswith("#"):
+        kind = "add" if mnemonic == "adds" else "sub"
+        d, n = ("xzr", ops[0]) if mnemonic == "cmp" else (ops[0], ops[1])
+        if not n.startswith("x") or not d.startswith("x"):
+            raise Unsupported(asm)
+        a, b = xreg(n), literal64(imm(ops[-1]))
+        update = flags(kind, a, b)
+        if d != "xzr":
+            op = "-" if kind == "sub" else "+"
+            update += f", R := Isakit.update s.R {reg(d)} ({a} {op} {b})"
+        return retired(f"{{ s with {update} }}"), None
+    if mnemonic == "mov" and len(ops) == 2 and ops[0].startswith("x") and \
+            ops[1].startswith("#"):
+        return retired(f"{{ s with R := Isakit.update s.R {reg(ops[0])} "
+                       f"{literal64(imm(ops[1]))} }}"), None
+    if mnemonic == "csel" and len(ops) == 4 and ops[3] in CONDITIONS:
+        value = f"(if {CONDITIONS[ops[3]]} then {xreg(ops[1])} else {xreg(ops[2])})"
+        return retired(f"{{ s with R := Isakit.update s.R {reg(ops[0])} "
+                       f"{value} }}"), None
+    if mnemonic == "nop" and not ops:
+        return retired("s"), None
+    if mnemonic == "b" or (mnemonic.startswith("b.") and
+                           mnemonic[2:] in CONDITIONS):
+        m = re.fullmatch(r"0x([0-9a-f]+)(?: <.*>)?", rest.strip())
+        if not m:
+            raise Unsupported(asm)
+        target = f"s.PC + {literal64(int(m.group(1), 16) - addr)}"
+        hyp = f"({target}).extractLsb' 55 9 = 0#9"
+        if mnemonic == "b":
+            return retired(f"{{ s with Branchtypetaken := .BranchType_DIR, "
+                           f"PC := {target} }}"), hyp
+        c = CONDITIONS[mnemonic[2:]]
+        return retired(f"{{ s with Branchtypetaken := if {c} then "
+                       f".BranchType_DIR else s.Branchtypetaken, "
+                       f"PC := if {c} then {target} else s.PC }}"), hyp
     raise Unsupported(asm)
 
 
@@ -260,21 +364,27 @@ def main():
     obj, symbol, module = sys.argv[1:]
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     path = os.path.join(root, "AwsLcProofs", module, "Insts.lean")
+    symbols = symbol.split(",")
     seen = set()
-    out = [HEADER.format(module=module, symbol=symbol)]
-    for word, asm in disassemble(obj, symbol):
+    model = open(os.path.join(root, "AwsLcProofs", module, "Model.lean")).read()
+    # The flags are fields of a structure of the state when a root writes
+    # them.
+    pstate = (" S_PSTATE.mk.injEq,"
+              if "structure S_PSTATE where" in model else "")
+    out = [HEADER.format(module=module, symbol="`, `".join(symbols),
+                         pstate=pstate)]
+    for addr, word, asm in [i for s in symbols for i in disassemble(obj, s)]:
         if word in seen:
             continue
         seen.add(word)
         try:
-            rhs, needs_lr = effect(asm)
-        except (Unsupported, IndexError):
+            rhs, needs = effect(asm, addr)
+        except (Unsupported, IndexError, ValueError):
             sys.exit(f"error: unsupported instruction: {asm}")
-        name = f"{asm.split(' ')[0]}_{word:08x}"
+        name = f"{asm.split(' ')[0].replace('.', '_')}_{word:08x}"
         root_name = f"w{word:08x}"
         out.append(f"/-- `{asm}` -/\n")
-        hyp = (" (h : (s.R 30#5).extractLsb' 55 9 = 0#9)" if needs_lr
-               else "")
+        hyp = f" (h : {needs})" if needs else ""
         # The constant of MOVI is irreducible, and its lemma unfolds it.
         unfold = "  unfold bytes16\n" if "bytes16" in rhs else ""
         out.append(f"@[isakit_exec] theorem {name} (s : State) "

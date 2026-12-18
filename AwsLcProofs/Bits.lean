@@ -67,4 +67,19 @@ theorem bswap_bswap (x : BitVec 128) : bswap (bswap x) = x := by
   simp only [bswap, List.range, List.range.loop, List.foldl]
   bv_decide
 
+theorem swap_swap (x : BitVec 128) : swap (swap x) = x := by
+  simp only [swap]
+  bv_decide
+
+theorem rev64_swap (x : BitVec 128) : rev64 (swap x) = bswap x := by
+  simp only [rev64, swap, bswap, hi, lo, List.range, List.range.loop, List.foldl]
+  bv_decide
+
+theorem swap_rev64 (x : BitVec 128) : swap (rev64 x) = bswap x := by
+  simp only [rev64, swap, bswap, hi, lo, List.range, List.range.loop, List.foldl]
+  bv_decide
+
+theorem rev64_eq (x : BitVec 128) : rev64 x = swap (bswap x) := by
+  rw [← swap_rev64, swap_swap]
+
 end AwsLc

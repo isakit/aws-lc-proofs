@@ -1,4 +1,6 @@
 import AwsLcProofs.GcmGmultV8.Insts
+import AwsLcProofs.Memory
+import AwsLcProofs.Simd
 
 /-!
 The execution of `gcm_gmult_v8` from its entry to its return, as the
@@ -44,16 +46,6 @@ theorem V_setV_other (s : State) {i j : BitVec 5} (v : BitVec 128) (h : j ≠ i)
     V (setV s i v) j = V s j := by
   simp [V, setV, Isakit.update_other _ _ h]
 
-theorem low128_append (v : BitVec 128) : (0#1920 ++ v).extractLsb' 0 128 = v := by
-  bv_decide
-
-/-- Two doublewords stored at `a` and `a + 8` read back as a quadword. -/
-theorem read_write_pair (m : Memory) (a x y : BitVec 64) :
-    ((m.write a 64 x).write (a + 8#64) 64 y).read a 128 = y ++ x := by
-  rw [read_128]
-  simp (disch := first | decide | bv_omega) only [Memory.read_write_same,
-    Memory.read_write_of_disjoint]
-
 /-- Runs instructions of the program, rewriting the instruction at the PC with
 its effect, and reads the vector registers through the writes. -/
 macro "exec_simp" : tactic => `(tactic| (
@@ -64,7 +56,7 @@ macro "exec_simp" : tactic => `(tactic| (
     eor_v1_v1_v18, pmull_v18_v0_v19, mov_v2_d0_v1_d1, mov_v1_d1_v0_d0,
     eor_v0_v1_v18, ext_v18_v0, pmull_v0_v0_v19, eor_v18_v18_v2,
     eor_v0_v0_v18, rev64_v0, ext_v0_v0, st1_v0_x0, setV, V,
-    Isakit.update_apply, low128_append, BitVec.reduceEq, reduceIte])
+    low128_append])
   )
 
 theorem run_eq (base : BitVec 64) (s : State) (m : Memory) (h_pc : s.PC = base)

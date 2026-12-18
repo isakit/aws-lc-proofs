@@ -1,4 +1,5 @@
 import AwsLcProofs.GcmInitV8.Insts
+import AwsLcProofs.Memory
 
 /-!
 The execution of `gcm_init_v8` from its entry to its return, as the values it
@@ -82,14 +83,6 @@ def values (L : BitVec 128) : List (BitVec 128) :=
   let e10 : BitVec 128 := lo k8 ++ hi k7
   [a1, e1, a2, a3, e4, a4, a5, e7, a6, a7, e10, a8]
 
-/-- The quadwords at `a`, `a + 16`, and so on. -/
-def readTable (m : Memory) (a : BitVec 64) : Nat → List (BitVec 128)
-  | 0 => []
-  | n + 1 => m.read a 128 :: readTable m (a + 16#64) n
-
-theorem low128_append (v : BitVec 128) : (0#1920 ++ v).extractLsb' 0 128 = v := by
-  bv_decide
-
 theorem sub_add_add (x c d : BitVec 64) : x + d - (x + c) = d - c := by
   bv_decide
 
@@ -141,10 +134,9 @@ theorem run_eq (base : BitVec 64) (s : State) (m : Memory) (h_pc : s.PC = base)
     ∀ i ∈ [8#5, 9#5, 10#5, 11#5, 12#5, 13#5, 14#5, 15#5],
       r.state.Z i = s.Z i := by
   subst h_pc
-  simp only [run, stepi, stepAdvance, isakit_exec, setV, V,
-    Isakit.update_apply, low128_append, BitVec.reduceEq, reduceIte, h_lr,
-    reduceCtorEq, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
-    forall_eq, and_true, true_and]
+  simp only [run, stepi, stepAdvance, isakit_exec, setV, V, low128_append, h_lr,
+    List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, and_true,
+    true_and]
   refine ⟨?_, ?_, ?_⟩
   · simp only [update_update_same]
   · simp only [readTable, read_128, BitVec.add_assoc, BitVec.reduceAdd]

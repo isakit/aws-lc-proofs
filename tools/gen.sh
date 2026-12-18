@@ -9,6 +9,8 @@
 # Usage: tools/gen.sh ASM SYMBOL MODULE
 #
 # ASM is a path relative to generated-src/linux-aarch64 of the checkout.
+# SYMBOL may list several functions of the program separated by commas, the
+# entry first, for a function that branches into another.
 #
 # Environment:
 #   AWS_LC_DIR  checkout of AWS-LC, external/aws-lc by default, which
@@ -39,7 +41,7 @@ clang --target=aarch64-linux-gnu -c -I "$aws_lc/include" \
     "$aws_lc/generated-src/linux-aarch64/$asm" -o "$work/obj.o"
 mkdir -p "$root/AwsLcProofs/$module"
 "$isakit" --target=aarch64 --config="$root/configs/base.yaml" \
-    --program="$work/obj.o" --symbol="$symbol" \
+    --program="$work/obj.o" $(printf -- ' --symbol=%s' ${symbol//,/ }) \
     --namespace="AwsLc.$module.Model" --lean-tests=10 \
     -o "$root/AwsLcProofs/$module/Model.lean"
 insts="$root/AwsLcProofs/$module/Insts.lean"
