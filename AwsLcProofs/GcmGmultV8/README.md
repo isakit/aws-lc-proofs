@@ -47,3 +47,40 @@
 0x64  4c007c00  st1    {v0.2d}, [x0]
 0x68  d65f03c0  ret
 ```
+
+## Theorem
+
+```lean
+theorem gcm_gmult_v8_correct (base : BitVec 64) (s : State) (m : Memory)
+    (H : BitVec 128) (h_pc : s.PC = base)
+    (h_lr : (s.R 30#5).extractLsb' 55 9 = 0#9)
+    (h_table0 : m.read (s.R 1#5) 128 = swap (twist H))
+    (h_table1 : lo (m.read (s.R 1#5 + 16#64) 128) =
+      hi (twist H) ^^^ lo (twist H)) :
+    let r := run base program.length s m
+    r.outcome = .Retired ∧ r.state.PC = s.R 30#5 ∧ r.state.R = s.R ∧
+    bswap (r.env.read (s.R 0#5) 128) = mul (bswap (m.read (s.R 0#5) 128)) H ∧
+    (∀ a, 16#64 ≤ a - s.R 0#5 → r.env a = m a) ∧
+    ∀ i, i ∉ [0#5, 1#5, 2#5, 3#5, 17#5, 18#5, 19#5, 20#5, 21#5] →
+      r.state.Z i = s.Z i
+```
+
+## Specification
+
+```lean
+def R : BitVec 128 := 0xe1#128 <<< 120
+
+def vstep (v : BitVec 128) : BitVec 128 :=
+  if v.getLsbD 0 then (v >>> 1) ^^^ R else v >>> 1
+
+def mulStep (X : BitVec 128) (zv : BitVec 128 × BitVec 128) (i : Nat) :
+    BitVec 128 × BitVec 128 :=
+  (if X.getLsbD (127 - i) then zv.1 ^^^ zv.2 else zv.1, vstep zv.2)
+
+def mul (X Y : BitVec 128) : BitVec 128 :=
+  ((List.range 128).foldl (mulStep X) (0#128, Y)).1
+
+def twist (H : BitVec 128) : BitVec 128 :=
+  (H <<< 1) ^^^ (if H.getLsbD 127 then 0xc2000000000000000000000000000001#128
+    else 0#128)
+```

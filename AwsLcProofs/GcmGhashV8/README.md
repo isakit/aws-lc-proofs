@@ -327,3 +327,36 @@ gcm_ghash_v8_4x:
 0x4bc  4c007c00  st1    {v0.2d}, [x0]
 0x4c0  d65f03c0  ret
 ```
+
+## Theorem
+
+```lean
+theorem gcm_ghash_v8_correct (base : BitVec 64) (s : State) (m : Memory)
+    (H : BitVec 128) (n : Nat) (h_pc : s.PC = base)
+    (h_base : base < 0x7fffffffff0000#64)
+    (h_lr : (s.R 30#5).extractLsb' 55 9 = 0#9)
+    (h_table : readTable m (s.R 1#5) 12 = htable H)
+    (h_len : s.R 3#5 = BitVec.ofNat 64 (16 * n)) (h_n : 0 < n)
+    (h_bound : 16 * n < 2 ^ 64) :
+    let r := run base (steps n) s m
+    r.outcome = .Retired ∧ r.state.PC = s.R 30#5 ∧
+    (∀ i, i ∉ [1#5, 2#5, 3#5, 12#5] → r.state.R i = s.R i) ∧
+    bswap (r.env.read (s.R 0#5) 128) =
+      ghash H (bswap (m.read (s.R 0#5) 128)) (blocks m (s.R 2#5) n) ∧
+    (∀ a, 16#64 ≤ a - s.R 0#5 → r.env a = m a) ∧
+    ∀ i ∈ [8#5, 9#5, 10#5, 11#5, 12#5, 13#5, 14#5, 15#5], r.state.Z i = s.Z i
+```
+
+## Specification
+
+```lean
+def ghash (H X : BitVec 128) (blocks : List (BitVec 128)) : BitVec 128 :=
+  blocks.foldl (fun x b => mul (x ^^^ b) H) X
+
+def readTable (m : Memory) (a : BitVec 64) : Nat → List (BitVec 128)
+  | 0 => []
+  | n + 1 => m.read a 128 :: readTable m (a + 16#64) n
+
+def blocks (m : Memory) (p : BitVec 64) (n : Nat) : List (BitVec 128) :=
+  (readTable m p n).map bswap
+```

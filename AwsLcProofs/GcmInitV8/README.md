@@ -174,3 +174,50 @@
 0x258  4c006c1d  st1    {v29.2d, v30.2d, v31.2d}, [x0]
 0x25c  d65f03c0  ret
 ```
+
+## Theorem
+
+```lean
+theorem gcm_init_v8_correct (base : BitVec 64) (s : State) (m : Memory)
+    (H : BitVec 128) (h_pc : s.PC = base)
+    (h_lr : (s.R 30#5).extractLsb' 55 9 = 0#9)
+    (h_H : m.read (s.R 1#5) 128 = swap H) :
+    let r := run base program.length s m
+    r.outcome = .Retired ∧ r.state.PC = s.R 30#5 ∧
+    r.state.R = Isakit.update s.R 0#5 (s.R 0#5 + 144#64) ∧
+    readTable r.env (s.R 0#5) 12 = htable H ∧
+    (∀ a, 192 ≤ (a - s.R 0#5).toNat → r.env a = m a) ∧
+    ∀ i ∈ [8#5, 9#5, 10#5, 11#5, 12#5, 13#5, 14#5, 15#5],
+      r.state.Z i = s.Z i
+
+theorem gcm_gmult_v8_of_table (base : BitVec 64) (s : GcmGmultV8.Model.State)
+    (m : Memory) (H : BitVec 128) (h_pc : s.PC = base)
+    (h_lr : (s.R 30#5).extractLsb' 55 9 = 0#9)
+    (h_table : readTable m (s.R 1#5) 12 = htable H) :
+    let r := GcmGmultV8.Model.run base GcmGmultV8.Model.program.length s m
+    bswap (r.env.read (s.R 0#5) 128) = mul (bswap (m.read (s.R 0#5) 128)) H
+```
+
+## Specification
+
+```lean
+def powers (H : BitVec 128) : List (BitVec 128) :=
+  let p1 := H
+  let p2 := mul p1 p1
+  let p3 := mul p2 p1
+  let p4 := mul p2 p2
+  let p5 := mul p3 p2
+  let p6 := mul p3 p3
+  let p7 := mul p5 p2
+  let p8 := mul p6 p2
+  [p1, p2, p3, p4, p5, p6, p7, p8]
+
+def htable (H : BitVec 128) : List (BitVec 128) :=
+  match (powers H).map twist with
+  | [t1, t2, t3, t4, t5, t6, t7, t8] =>
+    [swap t1, kar t2 ++ kar t1, swap t2,
+     swap t3, kar t4 ++ kar t3, swap t4,
+     swap t5, kar t6 ++ kar t5, swap t6,
+     swap t7, kar t8 ++ kar t7, swap t8]
+  | _ => []
+```
