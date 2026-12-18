@@ -9,8 +9,8 @@
 | Specification | [`GHASH.ghash`](../Specs/GHASH.lean#L48) |
 | Hand-written Lean | 821 lines |
 | Shared Lean | 331 lines |
-| Generated model | 3412 lines |
-| Generated instruction lemmas | 607 lines |
+| Generated model | [3412 lines](Model.lean) |
+| Generated instruction lemmas | [607 lines](Insts.lean) |
 | isakit library | 292 lines |
 | Machine | NVIDIA GB10 |
 | Generation time | 1.4 s |
