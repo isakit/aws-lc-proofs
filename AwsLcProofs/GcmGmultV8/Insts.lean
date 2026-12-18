@@ -60,10 +60,15 @@ theorem read_128 (m : Memory) (a : BitVec 64) :
     m.read a 128 = m.read (a + 8#64) 64 ++ m.read a 64 :=
   Memory.read_append m a 64 64 (by decide)
 
+/-- The carry-less product of the specification is the one of the models. -/
+theorem clmul_eq (a b : BitVec 64) : clmul a b = Isakit.clmul 128 a b := by
+  rw [Isakit.clmul_eq_foldl]
+  rfl
+
 /-- Unfolds the helpers of a statement about a root, and leaves the equations
 of the values that differ. -/
 macro "inst_simp" : tactic => `(tactic| (
-  simp only [setV, V, lo, hi, swap, rev64, shl57, memoryEnv_Mem_64, memoryEnv_Mem_set_64,
+  simp only [setV, V, lo, hi, swap, rev64, shl57, clmul_eq, memoryEnv_Mem_64, memoryEnv_Mem_set_64,
     read_128, BitVec.add_assoc, BitVec.reduceAdd, Result.mk.injEq,
     State.mk.injEq, update_eq_update, update2_eq_update2, ne_eq,
     BitVec.reduceEq, not_false_eq_true, lo_low128, hi_low128, and_true,
@@ -74,18 +79,6 @@ macro "inst_tac" root:ident : tactic => `(tactic| (
   unfold $root
   inst_simp
   all_goals bv_decide (config := { timeout := 300 })))
-
-set_option hygiene false in
-/-- Proves the statement about a root of PMULL that writes `Vd` with the
-product of two doublewords, which `clmul` computes. The theorem names its
-state `s` and its memory `m`. -/
-macro "pmull_tac" root:ident part:ident d:term : tactic => `(tactic| (
-  unfold $root $part
-  simp only [setV, V, lo, hi]
-  refine congrArg (fun v => Result.mk Outcome.Retired
-    { s with Z := Isakit.update s.Z $d ((0#1920) ++ v) } m) ?_
-  simp only [clmul, clmulStep, List.range, List.range.loop, List.foldl]
-  bv_decide (config := { timeout := 300 })))
 
 theorem ld1_v17_x0 (s : State) (m : Memory) :
     w4c407c11 s m 0x4c407c11#32 =
@@ -127,7 +120,7 @@ theorem ext_v3_v17 (s : State) (m : Memory) :
 theorem pmull_v0_v20_v3 (s : State) (m : Memory) :
     w0ee3e280 s m 0x0ee3e280#32 =
       ⟨.Retired, setV s 0#5 (clmul (lo (V s 20#5)) (lo (V s 3#5))), m⟩ := by
-  pmull_tac w0ee3e280 w0ee3e280.part1 (0#5)
+  inst_tac w0ee3e280
 
 theorem eor_v17_v17_v3 (s : State) (m : Memory) :
     w6e231e31 s m 0x6e231e31#32 =
@@ -137,12 +130,12 @@ theorem eor_v17_v17_v3 (s : State) (m : Memory) :
 theorem pmull2_v2_v20_v3 (s : State) (m : Memory) :
     w4ee3e282 s m 0x4ee3e282#32 =
       ⟨.Retired, setV s 2#5 (clmul (hi (V s 20#5)) (hi (V s 3#5))), m⟩ := by
-  pmull_tac w4ee3e282 w4ee3e282.part1 (2#5)
+  inst_tac w4ee3e282
 
 theorem pmull_v1_v21_v17 (s : State) (m : Memory) :
     w0ef1e2a1 s m 0x0ef1e2a1#32 =
       ⟨.Retired, setV s 1#5 (clmul (lo (V s 21#5)) (lo (V s 17#5))), m⟩ := by
-  pmull_tac w0ef1e2a1 w0ef1e2a1.part1 (1#5)
+  inst_tac w0ef1e2a1
 
 theorem ext_v17_v0_v2 (s : State) (m : Memory) :
     w6e024011 s m 0x6e024011#32 =
@@ -167,7 +160,7 @@ theorem eor_v1_v1_v18 (s : State) (m : Memory) :
 theorem pmull_v18_v0_v19 (s : State) (m : Memory) :
     w0ef3e012 s m 0x0ef3e012#32 =
       ⟨.Retired, setV s 18#5 (clmul (lo (V s 0#5)) (lo (V s 19#5))), m⟩ := by
-  pmull_tac w0ef3e012 w0ef3e012.part1 (18#5)
+  inst_tac w0ef3e012
 
 theorem mov_v2_d0_v1_d1 (s : State) (m : Memory) :
     w6e084422 s m 0x6e084422#32 =
@@ -192,7 +185,7 @@ theorem ext_v18_v0 (s : State) (m : Memory) :
 theorem pmull_v0_v0_v19 (s : State) (m : Memory) :
     w0ef3e000 s m 0x0ef3e000#32 =
       ⟨.Retired, setV s 0#5 (clmul (lo (V s 0#5)) (lo (V s 19#5))), m⟩ := by
-  pmull_tac w0ef3e000 w0ef3e000.part1 (0#5)
+  inst_tac w0ef3e000
 
 theorem eor_v18_v18_v2 (s : State) (m : Memory) :
     w6e221e52 s m 0x6e221e52#32 =
