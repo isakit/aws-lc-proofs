@@ -7,3 +7,4 @@ semantics in Lean compiled from the official AArch64 specification. Please
 see each case for details.
 
 - [gcm_gmult_v8](AwsLcProofs/GcmGmultV8/README.md)
+- [gcm_init_v8](AwsLcProofs/GcmInitV8/README.md)

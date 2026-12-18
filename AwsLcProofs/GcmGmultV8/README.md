@@ -52,11 +52,11 @@ Lines exclude blank lines and comments.
 |---|---|
 | `GcmGmultV8/Insts.lean` | 164 |
 | `GcmGmultV8/Exec.lean` | 69 |
-| `GcmGmultV8/Algebra.lean` | 27 |
+| `GcmGmultV8/Algebra.lean` | 24 |
 | `GcmGmultV8/Correct.lean` | 23 |
 | `GcmGmultV8/Test.lean` | 28 |
 | `Specs/GHASH.lean` (shared) | 26 |
-| `Specs/GHASHLinear.lean` (shared) | 78 |
+| `Specs/GHASHLinear.lean` (shared) | 81 |
 | `Bits.lean` (shared) | 44 |
 | `Linear.lean` (shared) | 49 |
 | **Total** | **508** |

@@ -46,6 +46,10 @@ theorem clmul_xor_right (a b c : BitVec 64) :
     generalize c.setWidth 128 <<< i = t
     split <;> bv_decide
 
+theorem twist_xor (a b : BitVec 128) : twist (a ^^^ b) = twist a ^^^ twist b := by
+  simp only [twist]
+  split <;> split <;> split <;> bv_decide
+
 theorem vstep_xor (v w : BitVec 128) : vstep (v ^^^ w) = vstep v ^^^ vstep w := by
   simp only [vstep, R]
   split <;> split <;> split <;> bv_decide

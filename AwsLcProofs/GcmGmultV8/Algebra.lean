@@ -17,10 +17,6 @@ def F (X H : BitVec 128) : BitVec 128 :=
   let t := twist H
   bswap (impl (bswap X) (swap t) (0#64 ++ (hi t ^^^ lo t)))
 
-theorem twist_xor (a b : BitVec 128) : twist (a ^^^ b) = twist a ^^^ twist b := by
-  simp only [twist]
-  split <;> split <;> split <;> bv_decide
-
 /-- Distributes exclusive or over the operations of `F` down to the operands of
 `clmul`, unfolds the byte and doubleword permutations, and compares the sums
 of the products. -/
