@@ -213,8 +213,8 @@ theorem st1_v0_x0 (s : State) (m : Memory) :
         (s.R 0#5 + 8#64) 64 (hi (V s 0#5))⟩ := by
   inst_tac w4c007c00
 
-/-- RET to a link register that holds an address in the lower half of the
-address space with a zero top byte. -/
+/-- RET to a link register that holds an address whose top nine bits are
+clear. -/
 theorem ret (s : State) (m : Memory) (h : (s.R 30#5).extractLsb' 55 9 = 0#9) :
     wd65f03c0 s m 0xd65f03c0#32 =
       ⟨.Retired, { s with BTypeNext := 0#2, Branchtypetaken := .BranchType_RET,

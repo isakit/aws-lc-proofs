@@ -10,8 +10,8 @@ namespace AwsLc.GcmInitV8
 
 open Model GHASH Isakit
 
-/-- From an entry at `base` with a return address in the lower half of the
-address space, where the quadword at `x1` is the hash key `H` with its
+/-- From an entry at `base` with a return address below 2^55, so that its top
+nine bits are clear, where the quadword at `x1` is the hash key `H` with its
 doublewords swapped, as AWS-LC passes it in two doublewords from the most
 significant, `gcm_init_v8` returns with `x0` advanced by 144 and the table of
 `H` in the twelve quadwords at `x0`. It writes no other memory, no other

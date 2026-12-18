@@ -119,11 +119,11 @@ theorem write_apply_self (m : Memory) (x v a : BitVec 64)
   Memory.write_apply_of_le (by bv_omega)
 
 set_option maxRecDepth 100000 in
-/-- From an entry at `base` with a return address in the lower half of the
-address space, `gcm_init_v8` returns with `x0` advanced by 144 and the values
-for the quadword at `x1` in the twelve quadwords at `x0`. It writes no other
-memory, no other general-purpose register, and no vector register from V8 to
-V15. -/
+/-- From an entry at `base` with a return address below 2^55, so that its top
+nine bits are clear, `gcm_init_v8` returns with `x0` advanced by 144 and the
+values for the quadword at `x1` in the twelve quadwords at `x0`. It writes no
+other memory, no other general-purpose register, and no vector register from V8
+to V15. -/
 theorem run_eq (base : BitVec 64) (s : State) (m : Memory) (h_pc : s.PC = base)
     (h_lr : (s.R 30#5).extractLsb' 55 9 = 0#9) :
     let r := run base program.length s m

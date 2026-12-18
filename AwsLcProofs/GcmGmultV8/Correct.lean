@@ -14,13 +14,13 @@ theorem impl_lo (xi h0 h1 : BitVec 128) :
     impl xi h0 (0#64 ++ lo h1) = impl xi h0 h1 := by
   simp only [impl, lo_append]
 
-/-- From an entry at `base` with a return address in the lower half of the
-address space, `gcm_gmult_v8` returns with the product of the block at `x0`
-and the hash key `H` in place of the block, where the first quadword of the
+/-- From an entry at `base` with a return address below 2^55, so that its top
+nine bits are clear, `gcm_gmult_v8` returns with the product of the block at
+`x0` and the hash key `H` in place of the block, where the first quadword of the
 table at `x1` is the twisted hash key with its doublewords swapped and the low
 doubleword of the second is the sum of the doublewords of the twisted key. It
-writes no other memory, and no general-purpose register or vector register
-other than V0 to V3 and V17 to V21. -/
+writes no other memory, and no general-purpose register or vector register other
+than V0 to V3 and V17 to V21. -/
 theorem gcm_gmult_v8_correct (base : BitVec 64) (s : State) (m : Memory)
     (H : BitVec 128) (h_pc : s.PC = base)
     (h_lr : (s.R 30#5).extractLsb' 55 9 = 0#9)
