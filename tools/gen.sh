@@ -1,9 +1,8 @@
 #!/bin/bash
-# Regenerates the program and the model of a function of AWS-LC. The function
-# is assembled from the generated AArch64 assembly of an AWS-LC checkout, its
-# instructions are extracted into a configuration, a Lean program, and the
-# lemmas that fetch and dispatch each instruction, and isakit specializes the
-# AArch64 specification to those instructions.
+# Regenerates the model of a function of AWS-LC. The function is assembled
+# from the generated AArch64 assembly of an AWS-LC checkout, and isakit
+# specializes the AArch64 specification to each of its instructions under
+# configs/base.yaml and writes a Lean model that runs it.
 #
 # Usage: tools/gen.sh ASM SYMBOL MODULE
 #
@@ -31,14 +30,13 @@ if [ ! -d "$aws_lc" ]; then
     echo "error: $aws_lc does not exist, run tools/fetch-aws-lc.sh" >&2
     exit 1
 fi
-commit=$(git -C "$aws_lc" rev-parse --short=12 HEAD)
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 clang --target=aarch64-linux-gnu -c -I "$aws_lc/include" \
     "$aws_lc/generated-src/linux-aarch64/$asm" -o "$work/obj.o"
-python3 -I "$root/tools/extract.py" "$work/obj.o" "$symbol" "$module" \
-    "AWS-LC $commit $asm"
-"$isakit" --target=aarch64 --config="$root/configs/$symbol.yaml" \
+mkdir -p "$root/AwsLcProofs/$module"
+"$isakit" --target=aarch64 --config="$root/configs/base.yaml" \
+    --program="$work/obj.o" --symbol="$symbol" \
     --namespace="AwsLc.$module.Model" --lean-tests=10 \
     -o "$root/AwsLcProofs/$module/Model.lean"

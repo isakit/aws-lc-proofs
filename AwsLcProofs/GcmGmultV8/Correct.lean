@@ -8,7 +8,7 @@ computes from the hash key.
 
 namespace AwsLc.GcmGmultV8
 
-open Model GHASH
+open Model GHASH Isakit
 
 theorem impl_lo (xi h0 h1 : BitVec 128) :
     impl xi h0 (0#64 ++ lo h1) = impl xi h0 h1 := by
@@ -24,12 +24,12 @@ other than V0 to V3 and V17 to V21. -/
 theorem gcm_gmult_v8_correct (base : BitVec 64) (s : State) (m : Memory)
     (H : BitVec 128) (h_pc : s.PC = base)
     (h_lr : (s.R 30#5).extractLsb' 55 9 = 0#9)
-    (h_table0 : m.read128 (s.R 1#5) = swap (twist H))
-    (h_table1 : lo (m.read128 (s.R 1#5 + 16#64)) =
+    (h_table0 : m.read (s.R 1#5) 128 = swap (twist H))
+    (h_table1 : lo (m.read (s.R 1#5 + 16#64) 128) =
       hi (twist H) ^^^ lo (twist H)) :
     let r := run base program.length s m
     r.outcome = .Retired ∧ r.state.PC = s.R 30#5 ∧ r.state.R = s.R ∧
-    bswap (r.env.read128 (s.R 0#5)) = mul (bswap (m.read128 (s.R 0#5))) H ∧
+    bswap (r.env.read (s.R 0#5) 128) = mul (bswap (m.read (s.R 0#5) 128)) H ∧
     (∀ a, 16#64 ≤ a - s.R 0#5 → r.env a = m a) ∧
     ∀ i, i ∉ [0#5, 1#5, 2#5, 3#5, 17#5, 18#5, 19#5, 20#5, 21#5] →
       r.state.Z i = s.Z i := by

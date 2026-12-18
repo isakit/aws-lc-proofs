@@ -1,4 +1,4 @@
-import AwsLcProofs.GcmGmultV8.Run
+import AwsLcProofs.GcmGmultV8.Model
 import AwsLcProofs.Specs.GHASH
 
 /-!
@@ -8,13 +8,13 @@ specification, with the table that `gcm_init_v8` computes from its hash key.
 
 namespace AwsLc.GcmGmultV8.Test
 
-open Model GHASH
+open Model GHASH Isakit
 
 def H : BitVec 128 := 0x66e94bd4ef8a2c3b884cfa59ca342b2e#128
 def X : BitVec 128 := 0x0388dace60b6a392f328c2b971b2fe78#128
 
 def write128 (m : Memory) (a : BitVec 64) (v : BitVec 128) : Memory :=
-  (m.write64 a (v.extractLsb' 0 64)).write64 (a + 8) (v.extractLsb' 64 64)
+  (m.write a 64 (v.extractLsb' 0 64)).write (a + 8) 64 (v.extractLsb' 64 64)
 
 def base : BitVec 64 := 0x400000#64
 def lr : BitVec 64 := 0x400800#64
@@ -36,8 +36,8 @@ def result : Result Memory := run base program.length state memory
 
 #guard result.outcome == .Retired
 #guard result.state.PC == lr
-#guard bswap (result.env.read128 0x1000#64) == mul X H
-#guard bswap (result.env.read128 0x1000#64) ==
+#guard bswap (result.env.read 0x1000#64 128) == mul X H
+#guard bswap (result.env.read 0x1000#64 128) ==
   0x5e2ec746917062882c85b0685353deb7#128
 
 end AwsLc.GcmGmultV8.Test

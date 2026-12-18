@@ -1,4 +1,4 @@
-import AwsLcProofs.GcmGmultV8.Run
+import AwsLcProofs.GcmGmultV8.Model
 import AwsLcProofs.Specs.GHASH
 import Std.Tactic.BVDecide
 
@@ -9,7 +9,7 @@ isakit specializes from the AArch64 specification.
 
 namespace AwsLc.GcmGmultV8
 
-open Model GHASH
+open Model GHASH Isakit
 
 /-- The low 128 bits of vector register `i`, which hold `Vi`. -/
 def V (s : State) (i : BitVec 5) : BitVec 128 := (s.Z i).extractLsb' 0 128
@@ -55,11 +55,16 @@ theorem hi_low128 (x : BitVec 2048) :
     (x.extractLsb' 0 128).extractLsb' 64 64 = x.extractLsb' 64 64 := by
   bv_decide
 
+/-- The quadword at `a` as its two doublewords. -/
+theorem read_128 (m : Memory) (a : BitVec 64) :
+    m.read a 128 = m.read (a + 8#64) 64 ++ m.read a 64 :=
+  Memory.read_append m a 64 64 (by decide)
+
 /-- Unfolds the helpers of a statement about a root, and leaves the equations
 of the values that differ. -/
 macro "inst_simp" : tactic => `(tactic| (
-  simp only [setV, V, lo, hi, swap, rev64, shl57, mem64, memSet64,
-    Memory.read128, BitVec.add_assoc, BitVec.reduceAdd, Result.mk.injEq,
+  simp only [setV, V, lo, hi, swap, rev64, shl57, memoryEnv_Mem_64, memoryEnv_Mem_set_64,
+    read_128, BitVec.add_assoc, BitVec.reduceAdd, Result.mk.injEq,
     State.mk.injEq, update_eq_update, update2_eq_update2, ne_eq,
     BitVec.reduceEq, not_false_eq_true, lo_low128, hi_low128, and_true,
     true_and]))
@@ -84,7 +89,7 @@ macro "pmull_tac" root:ident part:ident d:term : tactic => `(tactic| (
 
 theorem ld1_v17_x0 (s : State) (m : Memory) :
     w4c407c11 s m 0x4c407c11#32 =
-      ⟨.Retired, setV s 17#5 (m.read128 (s.R 0#5)), m⟩ := by
+      ⟨.Retired, setV s 17#5 (m.read (s.R 0#5) 128), m⟩ := by
   inst_tac w4c407c11
 
 theorem movi_v19 (s : State) (m : Memory) :
@@ -95,8 +100,8 @@ theorem movi_v19 (s : State) (m : Memory) :
 
 theorem ld1_v20_v21_x1 (s : State) (m : Memory) :
     w4c40ac34 s m 0x4c40ac34#32 =
-      ⟨.Retired, setV (setV s 20#5 (m.read128 (s.R 1#5)))
-        21#5 (m.read128 (s.R 1#5 + 16#64)), m⟩ := by
+      ⟨.Retired, setV (setV s 20#5 (m.read (s.R 1#5) 128))
+        21#5 (m.read (s.R 1#5 + 16#64) 128), m⟩ := by
   inst_tac w4c40ac34
 
 theorem ext_v20_v20 (s : State) (m : Memory) :
@@ -211,8 +216,8 @@ theorem ext_v0_v0 (s : State) (m : Memory) :
 
 theorem st1_v0_x0 (s : State) (m : Memory) :
     w4c007c00 s m 0x4c007c00#32 =
-      ⟨.Retired, s, (m.write64 (s.R 0#5) (lo (V s 0#5))).write64
-        (s.R 0#5 + 8#64) (hi (V s 0#5))⟩ := by
+      ⟨.Retired, s, (m.write (s.R 0#5) 64 (lo (V s 0#5))).write
+        (s.R 0#5 + 8#64) 64 (hi (V s 0#5))⟩ := by
   inst_tac w4c007c00
 
 /-- RET to a link register that holds an address in the lower half of the

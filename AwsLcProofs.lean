@@ -1,5 +1,4 @@
 import AwsLcProofs.Bits
-import AwsLcProofs.Memory
 import AwsLcProofs.Linear
 import AwsLcProofs.Specs.GHASH
 import AwsLcProofs.Specs.GHASHLinear
