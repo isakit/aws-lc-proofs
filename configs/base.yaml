@@ -1,0 +1,35 @@
+# An A64 processor with EL0 and EL1, running user code at EL0 in AArch64 with
+# floating point, Advanced SIMD, and the features of the selected
+# instructions. FPCR selects round to nearest, no flushing, no default NaN,
+# and no traps. MPAM is disabled at EL1 and EL0, so that memory accesses
+# carry no partition identifiers. Memory and exception entry are left
+# abstract.
+features:
+  default: false
+  selected: true
+  FEAT_AA64EL0: true
+  FEAT_AA64EL1: true
+  FEAT_FP: true
+  FEAT_AdvSIMD: true
+impdef:
+  "Maximum Physical Address Size": 48
+  "Secure-only implementation": false
+pinned:
+  PSTATE.nRW: '0'
+  PSTATE.EL: '00'
+  PSTATE.SP: '0'
+  _FPCR: '0000000000000000000000000000000000000000000000000000000000000000'
+  _CPACR_EL1: '0000000000000000000000000000000000000000001100000000000000000000'
+  _MPAM1_EL1: '0000000000000000000000000000000000000000000000000000000000000000'
+cuts:
+  - Mem
+  - MemAtomic
+  - MemAtomicRCW
+  - MemLoad64B
+  - MemStore64B
+  - MemStore64BWithRet
+  - AArch64_MemTag
+  - AArch64_SetExclusiveMonitors
+  - AArch64_ExclusiveMonitorsPass
+  - GenPARTID
+  - AArch64_TakeException

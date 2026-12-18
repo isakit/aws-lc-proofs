@@ -1,0 +1,41 @@
+import AwsLcProofs.GcmGmultV8.Algebra
+
+/-!
+`gcm_gmult_v8` multiplies the block at `x0` by the hash key in GF(2^128), as
+GHASH of NIST SP 800-38D does, when `x1` holds the table that `gcm_init_v8`
+computes from the hash key.
+-/
+
+namespace AwsLc.GcmGmultV8
+
+open Model GHASH
+
+theorem impl_lo (xi h0 h1 : BitVec 128) :
+    impl xi h0 (0#64 ++ lo h1) = impl xi h0 h1 := by
+  simp only [impl, lo_append]
+
+/-- From an entry at `base` with a return address in the lower half of the
+address space, `gcm_gmult_v8` returns with the product of the block at `x0`
+and the hash key `H` in place of the block, where the first quadword of the
+table at `x1` is the twisted hash key with its doublewords swapped and the low
+doubleword of the second is the sum of the doublewords of the twisted key. It
+writes no other memory, and no general-purpose register or vector register
+other than V0 to V3 and V17 to V21. -/
+theorem gcm_gmult_v8_correct (base : BitVec 64) (s : State) (m : Memory)
+    (H : BitVec 128) (h_pc : s.PC = base)
+    (h_lr : (s.R 30#5).extractLsb' 55 9 = 0#9)
+    (h_table0 : m.read128 (s.R 1#5) = swap (twist H))
+    (h_table1 : lo (m.read128 (s.R 1#5 + 16#64)) =
+      hi (twist H) ^^^ lo (twist H)) :
+    let r := run base program.length s m
+    r.outcome = .Retired ∧ r.state.PC = s.R 30#5 ∧ r.state.R = s.R ∧
+    bswap (r.env.read128 (s.R 0#5)) = mul (bswap (m.read128 (s.R 0#5))) H ∧
+    (∀ a, 16#64 ≤ a - s.R 0#5 → r.env a = m a) ∧
+    ∀ i, i ∉ [0#5, 1#5, 2#5, 3#5, 17#5, 18#5, 19#5, 20#5, 21#5] →
+      r.state.Z i = s.Z i := by
+  obtain ⟨h_out, h_ret, h_r, h_val, h_mem, h_z⟩ := run_eq base s m h_pc h_lr
+  refine ⟨h_out, h_ret, h_r, ?_, h_mem, h_z⟩
+  rw [h_val, ← impl_lo, h_table0, h_table1, ← F_eq_mul]
+  simp only [F, bswap_bswap]
+
+end AwsLc.GcmGmultV8

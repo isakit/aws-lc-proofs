@@ -1,0 +1,11 @@
+name = "AwsLcProofs"
+defaultTargets = ["AwsLcProofs"]
+
+[[require]]
+name = "isakit"
+git = "https://github.com/zyedidia/isakit"
+rev = "7a84d8cf51214e722be3e19df69ea5aa3aae4e8e"
+subDir = "lean"
+
+[[lean_lib]]
+name = "AwsLcProofs"
