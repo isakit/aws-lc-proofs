@@ -1,0 +1,6 @@
+# Changes to the user-mode configuration of isakit for x86-64, which
+# implements the x86-64 baseline. The processor also implements the
+# instructions that the functions of the proofs use.
+pinned:
+  CPUID_PCLMULQDQ: true
+  CPUID_SSSE3: true

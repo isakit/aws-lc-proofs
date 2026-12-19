@@ -10,7 +10,7 @@
 | Hand-written Lean | 303 lines |
 | Shared Lean | 272 lines |
 | Generated model | [884 lines](Model.lean) |
-| isakit library | 292 lines |
+| isakit library | 395 lines |
 | Machine | NVIDIA GB10 |
 | Generation time | 1.3 s |
 | Check time | 17 s |

@@ -9,8 +9,8 @@ or what the code does not do yet. Prefer removing a comment to keeping one that
 restates what the code makes clear. Use natural prose.
 
 The models that isakit generates (Model.lean) and the lemmas about
-instructions that tools/insts.py generates (Insts.lean files that say so) are
-regenerated with tools/gen.sh, never edited by hand.
+instructions that tools/insts.py and tools/insts_x86.py generate (Insts.lean
+files that say so) are regenerated with tools/gen.sh, never edited by hand.
 
 Proofs do not use `sorry`. A proof that depends on `native_decide` or
 `bv_decide` relies on `Lean.ofReduceBool`, which is accepted. Check the axioms
