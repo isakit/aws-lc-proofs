@@ -8,10 +8,10 @@
 | Source | `crypto/fipsmodule/ghash-x86_64.S` |
 | Theorem | [`gcm_gmult_clmul_correct`](Correct.lean#L30) |
 | Specification | [`GHASH.mul`](../Specs/GHASH.lean#L28) |
-| Hand-written Lean | 180 lines |
+| Hand-written Lean | 164 lines |
 | Shared Lean | 287 lines |
 | Generated model | [3580 lines](Model.lean) |
-| Generated instruction lemmas | [245 lines](Insts.lean) |
+| Generated instruction lemmas | [261 lines](Insts.lean) |
 | isakit library | 395 lines |
 | Machine | NVIDIA GB10 |
 | Generation time | 4.6 s |

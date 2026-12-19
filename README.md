@@ -10,3 +10,4 @@ specifications. Please see each case for details.
 - [gcm_init_v8](AwsLcProofs/GcmInitV8/README.md) (AArch64)
 - [gcm_ghash_v8](AwsLcProofs/GcmGhashV8/README.md) (AArch64)
 - [gcm_gmult_clmul](AwsLcProofs/GcmGmultClmul/README.md) (x86-64)
+- [gcm_init_clmul](AwsLcProofs/GcmInitClmul/README.md) (x86-64)

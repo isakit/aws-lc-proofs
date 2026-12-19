@@ -2,8 +2,8 @@ import AwsLcProofs.Specs.GHASH
 import AwsLcProofs.Simd
 
 /-!
-The table of powers of the hash key that the AArch64 implementations of GHASH
-in AWS-LC compute once for a key and use for every block.
+The tables of powers of the hash key that the implementations of GHASH in AWS-LC
+compute once for a key and use for every block.
 -/
 
 namespace AwsLc.GHASH
@@ -33,6 +33,15 @@ def htable (H : BitVec 128) : List (BitVec 128) :=
      swap t3, kar t4 ++ kar t3, swap t4,
      swap t5, kar t6 ++ kar t5, swap t6,
      swap t7, kar t8 ++ kar t7, swap t8]
+  | _ => []
+
+/-- The six quadwords of the table of `gcm_init_clmul` for the hash key `H`.
+Each of the first four powers is stored twisted, and every third quadword holds
+the sums of the doublewords of the two twisted powers before it. -/
+def clmulTable (H : BitVec 128) : List (BitVec 128) :=
+  match (powers H).map twist with
+  | t1 :: t2 :: t3 :: t4 :: _ =>
+    [t1, t2, kar t2 ++ kar t1, t3, t4, kar t4 ++ kar t3]
   | _ => []
 
 end AwsLc.GHASH

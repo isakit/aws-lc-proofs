@@ -11,3 +11,5 @@ import AwsLcProofs.GcmGhashV8.Test
 import AwsLcProofs.X86
 import AwsLcProofs.GcmGmultClmul.Correct
 import AwsLcProofs.GcmGmultClmul.Test
+import AwsLcProofs.GcmInitClmul.Correct
+import AwsLcProofs.GcmInitClmul.Test

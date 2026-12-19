@@ -9,7 +9,7 @@
 | Corollary | [`gcm_gmult_v8_of_table`](Correct.lean#L37) |
 | Specification | [`GHASH.htable`](../Specs/HTable.lean#L29) |
 | Hand-written Lean | 247 lines |
-| Shared Lean | 294 lines |
+| Shared Lean | 299 lines |
 | Generated model | [2022 lines](Model.lean) |
 | Generated instruction lemmas | [451 lines](Insts.lean) |
 | isakit library | 395 lines |

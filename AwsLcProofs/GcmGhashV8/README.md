@@ -8,7 +8,7 @@
 | Theorem | [`gcm_ghash_v8_correct`](Correct.lean#L430) |
 | Specification | [`GHASH.ghash`](../Specs/GHASH.lean#L48) |
 | Hand-written Lean | 821 lines |
-| Shared Lean | 331 lines |
+| Shared Lean | 336 lines |
 | Generated model | [3412 lines](Model.lean) |
 | Generated instruction lemmas | [607 lines](Insts.lean) |
 | isakit library | 395 lines |

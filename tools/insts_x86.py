@@ -103,6 +103,27 @@ theorem X_setX_other (s : State) {{i j : BitVec 5}} (v : BitVec 128) (h : j ≠ 
 @[isakit_exec] theorem RIP_next (s : State) (w : BitVec 120) (n : BitVec 64) :
     (next s w n).RIP = s.RIP + n := rfl
 
+theorem ZMM_setX_other (s : State) {{i j : BitVec 5}} (v : BitVec 128) (h : j ≠ i) :
+    (setX s i v).ZMM j = s.ZMM j := by
+  simp only [setX, Isakit.update_other _ _ h]
+
+theorem ZMM_next (s : State) (w : BitVec 120) (n : BitVec 64) :
+    (next s w n).ZMM = s.ZMM := rfl
+
+theorem upper_setX (s : State) (i j : BitVec 5) (v : BitVec 128) :
+    ((setX s i v).ZMM j).extractLsb' 128 384 = (s.ZMM j).extractLsb' 128 384 := by
+  by_cases h : j = i
+  · subst h
+    simp only [setX, Isakit.update_same]
+    bv_decide
+  · rw [ZMM_setX_other s v h]
+
+theorem RFLAGS_setX (s : State) (i : BitVec 5) (v : BitVec 128) :
+    (setX s i v).RFLAGS = s.RFLAGS := rfl
+
+theorem RFLAGS_next (s : State) (w : BitVec 120) (n : BitVec 64) :
+    (next s w n).RFLAGS = s.RFLAGS &&& ~~~0x10000#64 := rfl
+
 theorem resume_clear (f : BitVec 64) :
     f.extractLsb' 17 47 ++ 0#1 ++ f.extractLsb' 0 16 = f &&& ~~~0x10000#64 := by
   bv_decide

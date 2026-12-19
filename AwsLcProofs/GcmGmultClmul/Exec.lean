@@ -34,27 +34,6 @@ def core (x h : BitVec 128) (k : BitVec 64) : BitVec 128 :=
   let q := Isakit.clmul 128 (lo (swap x ^^^ x)) k ^^^ p0 ^^^ p1
   reduce (p1 ^^^ q >>> 64) (p0 ^^^ q <<< 64)
 
-theorem ZMM_setX_other (s : State) {i j : BitVec 5} (v : BitVec 128) (h : j ≠ i) :
-    (setX s i v).ZMM j = s.ZMM j := by
-  simp only [setX, Isakit.update_other _ _ h]
-
-theorem ZMM_next (s : State) (w : BitVec 120) (n : BitVec 64) :
-    (next s w n).ZMM = s.ZMM := rfl
-
-theorem upper_setX (s : State) (i j : BitVec 5) (v : BitVec 128) :
-    ((setX s i v).ZMM j).extractLsb' 128 384 = (s.ZMM j).extractLsb' 128 384 := by
-  by_cases h : j = i
-  · subst h
-    simp only [setX, Isakit.update_same]
-    bv_decide
-  · rw [ZMM_setX_other s v h]
-
-theorem RFLAGS_setX (s : State) (i : BitVec 5) (v : BitVec 128) :
-    (setX s i v).RFLAGS = s.RFLAGS := rfl
-
-theorem RFLAGS_next (s : State) (w : BitVec 120) (n : BitVec 64) :
-    (next s w n).RFLAGS = s.RFLAGS &&& ~~~0x10000#64 := rfl
-
 theorem run_eq (base : BitVec 64) (s : State) (m : Memory) (h_pc : s.RIP = base)
     (h : Running s) (h_base : base.extractLsb' 0 4 = 0#4)
     (h_mask : User (base - 0x1380#64) 16)
