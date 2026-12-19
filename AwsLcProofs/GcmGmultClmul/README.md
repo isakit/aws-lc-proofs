@@ -20,10 +20,6 @@
 
 ## Assembly
 
-The bytes are those of the object that `tools/gen.sh` assembles from the source
-file and links alone. The displacement of the `movdqa` at 0x08, and the distance
-of 0x1380 bytes to the constant in the theorem, depend on that link.
-
 ```
 0x00  f30f1efa          endbr64
 0x04  f30f6f07          movdqu     (%rdi), %xmm0
