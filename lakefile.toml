@@ -3,7 +3,7 @@ defaultTargets = ["AwsLcProofs"]
 
 [[require]]
 name = "isakit"
-git = "https://github.com/zyedidia/isakit"
+git = "https://github.com/isakit/isakit"
 rev = "a67b37334f0d233a104829a764d8578efaf224ce"
 subDir = "lean"
 
