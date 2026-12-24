@@ -69,7 +69,7 @@ theorem clmul_eq (a b : BitVec 64) : clmul a b = Isakit.clmul 128 a b := by
 of the values that differ. -/
 macro "inst_simp" : tactic => `(tactic| (
   simp only [setV, V, lo, hi, swap, rev64, shl57, clmul_eq, memoryEnv_Mem_64, memoryEnv_Mem_set_64,
-    read_128, BitVec.add_assoc, BitVec.reduceAdd, Result.mk.injEq,
+    MemEnv.mem_loaded, read_128, BitVec.add_assoc, BitVec.reduceAdd, Result.mk.injEq,
     State.mk.injEq, update_eq_update, update2_eq_update2, ne_eq,
     BitVec.reduceEq, not_false_eq_true, lo_low128, hi_low128, and_true,
     true_and]))
@@ -80,145 +80,148 @@ macro "inst_tac" root:ident : tactic => `(tactic| (
   inst_simp
   all_goals bv_decide (config := { timeout := 300 })))
 
-theorem ld1_v17_x0 (s : State) (m : Memory) :
-    w4c407c11 s m 0x4c407c11#32 =
-      ⟨.Retired, setV s 17#5 (m.read (s.R 0#5) 128), m⟩ := by
+theorem ld1_v17_x0 (s : State) (e : MemEnv) :
+    w4c407c11 s e 0x4c407c11#32 =
+      ⟨.Retired, setV s 17#5 (e.mem.read (s.R 0#5) 128),
+        (e.loaded (s.R 0#5) 64).loaded (s.R 0#5 + 8#64) 64⟩ := by
   inst_tac w4c407c11
 
-theorem movi_v19 (s : State) (m : Memory) :
-    w4f07e433 s m 0x4f07e433#32 =
-      ⟨.Retired, setV s 19#5 e1s, m⟩ := by
+theorem movi_v19 (s : State) (e : MemEnv) :
+    w4f07e433 s e 0x4f07e433#32 =
+      ⟨.Retired, setV s 19#5 e1s, e⟩ := by
   unfold e1s
   inst_tac w4f07e433
 
-theorem ld1_v20_v21_x1 (s : State) (m : Memory) :
-    w4c40ac34 s m 0x4c40ac34#32 =
-      ⟨.Retired, setV (setV s 20#5 (m.read (s.R 1#5) 128))
-        21#5 (m.read (s.R 1#5 + 16#64) 128), m⟩ := by
+theorem ld1_v20_v21_x1 (s : State) (e : MemEnv) :
+    w4c40ac34 s e 0x4c40ac34#32 =
+      ⟨.Retired, setV (setV s 20#5 (e.mem.read (s.R 1#5) 128))
+        21#5 (e.mem.read (s.R 1#5 + 16#64) 128),
+        (((e.loaded (s.R 1#5) 64).loaded (s.R 1#5 + 8#64) 64).loaded
+          (s.R 1#5 + 16#64) 64).loaded (s.R 1#5 + 24#64) 64⟩ := by
   inst_tac w4c40ac34
 
-theorem ext_v20_v20 (s : State) (m : Memory) :
-    w6e144294 s m 0x6e144294#32 =
-      ⟨.Retired, setV s 20#5 (swap (V s 20#5)), m⟩ := by
+theorem ext_v20_v20 (s : State) (e : MemEnv) :
+    w6e144294 s e 0x6e144294#32 =
+      ⟨.Retired, setV s 20#5 (swap (V s 20#5)), e⟩ := by
   inst_tac w6e144294
 
-theorem shl_v19 (s : State) (m : Memory) :
-    w4f795673 s m 0x4f795673#32 =
-      ⟨.Retired, setV s 19#5 (shl57 (V s 19#5)), m⟩ := by
+theorem shl_v19 (s : State) (e : MemEnv) :
+    w4f795673 s e 0x4f795673#32 =
+      ⟨.Retired, setV s 19#5 (shl57 (V s 19#5)), e⟩ := by
   inst_tac w4f795673
 
-theorem rev64_v17 (s : State) (m : Memory) :
-    w4e200a31 s m 0x4e200a31#32 =
-      ⟨.Retired, setV s 17#5 (rev64 (V s 17#5)), m⟩ := by
+theorem rev64_v17 (s : State) (e : MemEnv) :
+    w4e200a31 s e 0x4e200a31#32 =
+      ⟨.Retired, setV s 17#5 (rev64 (V s 17#5)), e⟩ := by
   inst_tac w4e200a31
 
-theorem ext_v3_v17 (s : State) (m : Memory) :
-    w6e114223 s m 0x6e114223#32 =
-      ⟨.Retired, setV s 3#5 (swap (V s 17#5)), m⟩ := by
+theorem ext_v3_v17 (s : State) (e : MemEnv) :
+    w6e114223 s e 0x6e114223#32 =
+      ⟨.Retired, setV s 3#5 (swap (V s 17#5)), e⟩ := by
   inst_tac w6e114223
 
-theorem pmull_v0_v20_v3 (s : State) (m : Memory) :
-    w0ee3e280 s m 0x0ee3e280#32 =
-      ⟨.Retired, setV s 0#5 (clmul (lo (V s 20#5)) (lo (V s 3#5))), m⟩ := by
+theorem pmull_v0_v20_v3 (s : State) (e : MemEnv) :
+    w0ee3e280 s e 0x0ee3e280#32 =
+      ⟨.Retired, setV s 0#5 (clmul (lo (V s 20#5)) (lo (V s 3#5))), e⟩ := by
   inst_tac w0ee3e280
 
-theorem eor_v17_v17_v3 (s : State) (m : Memory) :
-    w6e231e31 s m 0x6e231e31#32 =
-      ⟨.Retired, setV s 17#5 (V s 17#5 ^^^ V s 3#5), m⟩ := by
+theorem eor_v17_v17_v3 (s : State) (e : MemEnv) :
+    w6e231e31 s e 0x6e231e31#32 =
+      ⟨.Retired, setV s 17#5 (V s 17#5 ^^^ V s 3#5), e⟩ := by
   inst_tac w6e231e31
 
-theorem pmull2_v2_v20_v3 (s : State) (m : Memory) :
-    w4ee3e282 s m 0x4ee3e282#32 =
-      ⟨.Retired, setV s 2#5 (clmul (hi (V s 20#5)) (hi (V s 3#5))), m⟩ := by
+theorem pmull2_v2_v20_v3 (s : State) (e : MemEnv) :
+    w4ee3e282 s e 0x4ee3e282#32 =
+      ⟨.Retired, setV s 2#5 (clmul (hi (V s 20#5)) (hi (V s 3#5))), e⟩ := by
   inst_tac w4ee3e282
 
-theorem pmull_v1_v21_v17 (s : State) (m : Memory) :
-    w0ef1e2a1 s m 0x0ef1e2a1#32 =
-      ⟨.Retired, setV s 1#5 (clmul (lo (V s 21#5)) (lo (V s 17#5))), m⟩ := by
+theorem pmull_v1_v21_v17 (s : State) (e : MemEnv) :
+    w0ef1e2a1 s e 0x0ef1e2a1#32 =
+      ⟨.Retired, setV s 1#5 (clmul (lo (V s 21#5)) (lo (V s 17#5))), e⟩ := by
   inst_tac w0ef1e2a1
 
-theorem ext_v17_v0_v2 (s : State) (m : Memory) :
-    w6e024011 s m 0x6e024011#32 =
-      ⟨.Retired, setV s 17#5 (lo (V s 2#5) ++ hi (V s 0#5)), m⟩ := by
+theorem ext_v17_v0_v2 (s : State) (e : MemEnv) :
+    w6e024011 s e 0x6e024011#32 =
+      ⟨.Retired, setV s 17#5 (lo (V s 2#5) ++ hi (V s 0#5)), e⟩ := by
   inst_tac w6e024011
 
-theorem eor_v18_v0_v2 (s : State) (m : Memory) :
-    w6e221c12 s m 0x6e221c12#32 =
-      ⟨.Retired, setV s 18#5 (V s 0#5 ^^^ V s 2#5), m⟩ := by
+theorem eor_v18_v0_v2 (s : State) (e : MemEnv) :
+    w6e221c12 s e 0x6e221c12#32 =
+      ⟨.Retired, setV s 18#5 (V s 0#5 ^^^ V s 2#5), e⟩ := by
   inst_tac w6e221c12
 
-theorem eor_v1_v1_v17 (s : State) (m : Memory) :
-    w6e311c21 s m 0x6e311c21#32 =
-      ⟨.Retired, setV s 1#5 (V s 1#5 ^^^ V s 17#5), m⟩ := by
+theorem eor_v1_v1_v17 (s : State) (e : MemEnv) :
+    w6e311c21 s e 0x6e311c21#32 =
+      ⟨.Retired, setV s 1#5 (V s 1#5 ^^^ V s 17#5), e⟩ := by
   inst_tac w6e311c21
 
-theorem eor_v1_v1_v18 (s : State) (m : Memory) :
-    w6e321c21 s m 0x6e321c21#32 =
-      ⟨.Retired, setV s 1#5 (V s 1#5 ^^^ V s 18#5), m⟩ := by
+theorem eor_v1_v1_v18 (s : State) (e : MemEnv) :
+    w6e321c21 s e 0x6e321c21#32 =
+      ⟨.Retired, setV s 1#5 (V s 1#5 ^^^ V s 18#5), e⟩ := by
   inst_tac w6e321c21
 
-theorem pmull_v18_v0_v19 (s : State) (m : Memory) :
-    w0ef3e012 s m 0x0ef3e012#32 =
-      ⟨.Retired, setV s 18#5 (clmul (lo (V s 0#5)) (lo (V s 19#5))), m⟩ := by
+theorem pmull_v18_v0_v19 (s : State) (e : MemEnv) :
+    w0ef3e012 s e 0x0ef3e012#32 =
+      ⟨.Retired, setV s 18#5 (clmul (lo (V s 0#5)) (lo (V s 19#5))), e⟩ := by
   inst_tac w0ef3e012
 
-theorem mov_v2_d0_v1_d1 (s : State) (m : Memory) :
-    w6e084422 s m 0x6e084422#32 =
-      ⟨.Retired, setV s 2#5 (hi (V s 2#5) ++ hi (V s 1#5)), m⟩ := by
+theorem mov_v2_d0_v1_d1 (s : State) (e : MemEnv) :
+    w6e084422 s e 0x6e084422#32 =
+      ⟨.Retired, setV s 2#5 (hi (V s 2#5) ++ hi (V s 1#5)), e⟩ := by
   inst_tac w6e084422
 
-theorem mov_v1_d1_v0_d0 (s : State) (m : Memory) :
-    w6e180401 s m 0x6e180401#32 =
-      ⟨.Retired, setV s 1#5 (lo (V s 0#5) ++ lo (V s 1#5)), m⟩ := by
+theorem mov_v1_d1_v0_d0 (s : State) (e : MemEnv) :
+    w6e180401 s e 0x6e180401#32 =
+      ⟨.Retired, setV s 1#5 (lo (V s 0#5) ++ lo (V s 1#5)), e⟩ := by
   inst_tac w6e180401
 
-theorem eor_v0_v1_v18 (s : State) (m : Memory) :
-    w6e321c20 s m 0x6e321c20#32 =
-      ⟨.Retired, setV s 0#5 (V s 1#5 ^^^ V s 18#5), m⟩ := by
+theorem eor_v0_v1_v18 (s : State) (e : MemEnv) :
+    w6e321c20 s e 0x6e321c20#32 =
+      ⟨.Retired, setV s 0#5 (V s 1#5 ^^^ V s 18#5), e⟩ := by
   inst_tac w6e321c20
 
-theorem ext_v18_v0 (s : State) (m : Memory) :
-    w6e004012 s m 0x6e004012#32 =
-      ⟨.Retired, setV s 18#5 (swap (V s 0#5)), m⟩ := by
+theorem ext_v18_v0 (s : State) (e : MemEnv) :
+    w6e004012 s e 0x6e004012#32 =
+      ⟨.Retired, setV s 18#5 (swap (V s 0#5)), e⟩ := by
   inst_tac w6e004012
 
-theorem pmull_v0_v0_v19 (s : State) (m : Memory) :
-    w0ef3e000 s m 0x0ef3e000#32 =
-      ⟨.Retired, setV s 0#5 (clmul (lo (V s 0#5)) (lo (V s 19#5))), m⟩ := by
+theorem pmull_v0_v0_v19 (s : State) (e : MemEnv) :
+    w0ef3e000 s e 0x0ef3e000#32 =
+      ⟨.Retired, setV s 0#5 (clmul (lo (V s 0#5)) (lo (V s 19#5))), e⟩ := by
   inst_tac w0ef3e000
 
-theorem eor_v18_v18_v2 (s : State) (m : Memory) :
-    w6e221e52 s m 0x6e221e52#32 =
-      ⟨.Retired, setV s 18#5 (V s 18#5 ^^^ V s 2#5), m⟩ := by
+theorem eor_v18_v18_v2 (s : State) (e : MemEnv) :
+    w6e221e52 s e 0x6e221e52#32 =
+      ⟨.Retired, setV s 18#5 (V s 18#5 ^^^ V s 2#5), e⟩ := by
   inst_tac w6e221e52
 
-theorem eor_v0_v0_v18 (s : State) (m : Memory) :
-    w6e321c00 s m 0x6e321c00#32 =
-      ⟨.Retired, setV s 0#5 (V s 0#5 ^^^ V s 18#5), m⟩ := by
+theorem eor_v0_v0_v18 (s : State) (e : MemEnv) :
+    w6e321c00 s e 0x6e321c00#32 =
+      ⟨.Retired, setV s 0#5 (V s 0#5 ^^^ V s 18#5), e⟩ := by
   inst_tac w6e321c00
 
-theorem rev64_v0 (s : State) (m : Memory) :
-    w4e200800 s m 0x4e200800#32 =
-      ⟨.Retired, setV s 0#5 (rev64 (V s 0#5)), m⟩ := by
+theorem rev64_v0 (s : State) (e : MemEnv) :
+    w4e200800 s e 0x4e200800#32 =
+      ⟨.Retired, setV s 0#5 (rev64 (V s 0#5)), e⟩ := by
   inst_tac w4e200800
 
-theorem ext_v0_v0 (s : State) (m : Memory) :
-    w6e004000 s m 0x6e004000#32 =
-      ⟨.Retired, setV s 0#5 (swap (V s 0#5)), m⟩ := by
+theorem ext_v0_v0 (s : State) (e : MemEnv) :
+    w6e004000 s e 0x6e004000#32 =
+      ⟨.Retired, setV s 0#5 (swap (V s 0#5)), e⟩ := by
   inst_tac w6e004000
 
-theorem st1_v0_x0 (s : State) (m : Memory) :
-    w4c007c00 s m 0x4c007c00#32 =
-      ⟨.Retired, s, (m.write (s.R 0#5) 64 (lo (V s 0#5))).write
+theorem st1_v0_x0 (s : State) (e : MemEnv) :
+    w4c007c00 s e 0x4c007c00#32 =
+      ⟨.Retired, s, (e.stored (s.R 0#5) 64 (lo (V s 0#5))).stored
         (s.R 0#5 + 8#64) 64 (hi (V s 0#5))⟩ := by
   inst_tac w4c007c00
 
 /-- RET to a link register that holds an address whose top nine bits are
 clear. -/
-theorem ret (s : State) (m : Memory) (h : (s.R 30#5).extractLsb' 55 9 = 0#9) :
-    wd65f03c0 s m 0xd65f03c0#32 =
+theorem ret (s : State) (e : MemEnv) (h : (s.R 30#5).extractLsb' 55 9 = 0#9) :
+    wd65f03c0 s e 0xd65f03c0#32 =
       ⟨.Retired, { s with BTypeNext := 0#2, Branchtypetaken := .BranchType_RET,
-                          PC := s.R 30#5 }, m⟩ := by
+                          PC := s.R 30#5 }, e⟩ := by
   inst_tac wd65f03c0
 
 end AwsLc.GcmGmultV8

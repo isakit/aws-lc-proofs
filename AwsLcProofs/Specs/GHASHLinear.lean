@@ -19,7 +19,8 @@ theorem clmul_xor_left (a b c : BitVec 64) :
   suffices h : ∀ (l : List Nat) (x y : BitVec 128),
       l.foldl (clmulStep (a ^^^ b) c) (x ^^^ y) =
         l.foldl (clmulStep a c) x ^^^ l.foldl (clmulStep b c) y by
-    simpa using h (List.range 64) 0#128 0#128
+    have h := h (List.range 64) 0#128 0#128
+    rwa [BitVec.xor_self] at h
   intro l
   induction l with
   | nil => intro x y; rfl
@@ -33,7 +34,8 @@ theorem clmul_xor_right (a b c : BitVec 64) :
   suffices h : ∀ (l : List Nat) (x y : BitVec 128),
       l.foldl (clmulStep a (b ^^^ c)) (x ^^^ y) =
         l.foldl (clmulStep a b) x ^^^ l.foldl (clmulStep a c) y by
-    simpa using h (List.range 64) 0#128 0#128
+    have h := h (List.range 64) 0#128 0#128
+    rwa [BitVec.xor_self] at h
   intro l
   induction l with
   | nil => intro x y; rfl

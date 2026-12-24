@@ -96,7 +96,7 @@ equations of the values that differ. -/
 macro "inst_simp" : tactic => `(tactic| (
   simp only [setV, V, lo, hi, swap, kar, rev64, shl2d, ushr2d, sshr4s, dup4s,
     word, subC, subV, addC, addV, memoryEnv_Mem_64, memoryEnv_Mem_set_64,
-    read_128, BitVec.add_assoc, BitVec.reduceAdd, Result.mk.injEq,
+    MemEnv.mem_loaded, read_128, BitVec.add_assoc, BitVec.reduceAdd, Result.mk.injEq,
     State.mk.injEq, update_eq_update, update2_eq_update2, update3_eq_update3,
     update4_eq_update4, S_PSTATE.mk.injEq, ne_eq, BitVec.reduceEq, not_false_eq_true, lo_low128, hi_low128, and_true,
     true_and]))
@@ -108,790 +108,790 @@ macro "inst_tac" root:ident : tactic => `(tactic| (
   all_goals bv_decide (config := { timeout := 300 })))
 
 /-- `cmp x3, #0x40` -/
-@[isakit_exec] theorem cmp_f101007f (s : State) (m : Memory) :
-    wf101007f s m 0xf101007f#32 =
-      ⟨.Retired, { s with PSTATE.C := subC (s.R 3#5) 0x40#64, PSTATE.N := ((s.R 3#5) - 0x40#64).msb, PSTATE.V := subV (s.R 3#5) 0x40#64, PSTATE.Z := ((s.R 3#5) - 0x40#64 == 0#64) }, m⟩ := by
+@[isakit_exec] theorem cmp_f101007f (s : State) (e : MemEnv) :
+    wf101007f s e 0xf101007f#32 =
+      ⟨.Retired, { s with PSTATE.C := subC (s.R 3#5) 0x40#64, PSTATE.N := ((s.R 3#5) - 0x40#64).msb, PSTATE.V := subV (s.R 3#5) 0x40#64, PSTATE.Z := ((s.R 3#5) - 0x40#64 == 0#64) }, e⟩ := by
   inst_tac wf101007f
 
 /-- `b.hs 0x440 <gcm_ghash_v8_4x>` -/
-@[isakit_exec] theorem b_hs_54000b62 (s : State) (m : Memory) (h : (s.PC + 0x16c#64).extractLsb' 55 9 = 0#9) :
-    w54000b62 s m 0x54000b62#32 =
-      ⟨.Retired, { s with Branchtypetaken := if s.PSTATE.C then .BranchType_DIR else s.Branchtypetaken, PC := if s.PSTATE.C then s.PC + 0x16c#64 else s.PC }, m⟩ := by
+@[isakit_exec] theorem b_hs_54000b62 (s : State) (e : MemEnv) (h : (s.PC + 0x16c#64).extractLsb' 55 9 = 0#9) :
+    w54000b62 s e 0x54000b62#32 =
+      ⟨.Retired, { s with Branchtypetaken := if s.PSTATE.C then .BranchType_DIR else s.Branchtypetaken, PC := if s.PSTATE.C then s.PC + 0x16c#64 else s.PC }, e⟩ := by
   inst_tac w54000b62
 
 /-- `ld1 { v0.2d }, [x0]` -/
-@[isakit_exec] theorem ld1_4c407c00 (s : State) (m : Memory) :
-    w4c407c00 s m 0x4c407c00#32 =
-      ⟨.Retired, setV s 0#5 (m.read (s.R 0#5) 128), m⟩ := by
+@[isakit_exec] theorem ld1_4c407c00 (s : State) (e : MemEnv) :
+    w4c407c00 s e 0x4c407c00#32 =
+      ⟨.Retired, setV s 0#5 (e.mem.read (s.R 0#5) 128), ((e).loaded (s.R 0#5) 64).loaded (s.R 0#5 + 8#64) 64⟩ := by
   inst_tac w4c407c00
 
 /-- `subs x3, x3, #0x20` -/
-@[isakit_exec] theorem subs_f1008063 (s : State) (m : Memory) :
-    wf1008063 s m 0xf1008063#32 =
-      ⟨.Retired, { s with PSTATE.C := subC (s.R 3#5) 0x20#64, PSTATE.N := ((s.R 3#5) - 0x20#64).msb, PSTATE.V := subV (s.R 3#5) 0x20#64, PSTATE.Z := ((s.R 3#5) - 0x20#64 == 0#64), R := Isakit.update s.R 3#5 ((s.R 3#5) - 0x20#64) }, m⟩ := by
+@[isakit_exec] theorem subs_f1008063 (s : State) (e : MemEnv) :
+    wf1008063 s e 0xf1008063#32 =
+      ⟨.Retired, { s with PSTATE.C := subC (s.R 3#5) 0x20#64, PSTATE.N := ((s.R 3#5) - 0x20#64).msb, PSTATE.V := subV (s.R 3#5) 0x20#64, PSTATE.Z := ((s.R 3#5) - 0x20#64 == 0#64), R := Isakit.update s.R 3#5 ((s.R 3#5) - 0x20#64) }, e⟩ := by
   inst_tac wf1008063
 
 /-- `mov x12, #0x10` -/
-@[isakit_exec] theorem mov_d280020c (s : State) (m : Memory) :
-    wd280020c s m 0xd280020c#32 =
-      ⟨.Retired, { s with R := Isakit.update s.R 12#5 0x10#64 }, m⟩ := by
+@[isakit_exec] theorem mov_d280020c (s : State) (e : MemEnv) :
+    wd280020c s e 0xd280020c#32 =
+      ⟨.Retired, { s with R := Isakit.update s.R 12#5 0x10#64 }, e⟩ := by
   inst_tac wd280020c
 
 /-- `ld1 { v20.2d, v21.2d }, [x1], #32` -/
-@[isakit_exec] theorem ld1_4cdfac34 (s : State) (m : Memory) :
-    w4cdfac34 s m 0x4cdfac34#32 =
-      ⟨.Retired, { setV (setV s 20#5 (m.read (s.R 1#5) 128)) 21#5 (m.read (s.R 1#5 + 16#64) 128) with R := Isakit.update s.R 1#5 (s.R 1#5 + 0x20#64) }, m⟩ := by
+@[isakit_exec] theorem ld1_4cdfac34 (s : State) (e : MemEnv) :
+    w4cdfac34 s e 0x4cdfac34#32 =
+      ⟨.Retired, { setV (setV s 20#5 (e.mem.read (s.R 1#5) 128)) 21#5 (e.mem.read (s.R 1#5 + 16#64) 128) with R := Isakit.update s.R 1#5 (s.R 1#5 + 0x20#64) }, ((((e).loaded (s.R 1#5) 64).loaded (s.R 1#5 + 8#64) 64).loaded (s.R 1#5 + 16#64) 64).loaded (s.R 1#5 + 24#64) 64⟩ := by
   inst_tac w4cdfac34
 
 /-- `ext v20.16b, v20.16b, v20.16b, #0x8` -/
-@[isakit_exec] theorem ext_6e144294 (s : State) (m : Memory) :
-    w6e144294 s m 0x6e144294#32 =
-      ⟨.Retired, setV s 20#5 (swap (V s 20#5)), m⟩ := by
+@[isakit_exec] theorem ext_6e144294 (s : State) (e : MemEnv) :
+    w6e144294 s e 0x6e144294#32 =
+      ⟨.Retired, setV s 20#5 (swap (V s 20#5)), e⟩ := by
   inst_tac w6e144294
 
 /-- `movi v19.16b, #0xe1` -/
-@[isakit_exec] theorem movi_4f07e433 (s : State) (m : Memory) :
-    w4f07e433 s m 0x4f07e433#32 =
-      ⟨.Retired, setV s 19#5 (bytes16 0xe1#8), m⟩ := by
+@[isakit_exec] theorem movi_4f07e433 (s : State) (e : MemEnv) :
+    w4f07e433 s e 0x4f07e433#32 =
+      ⟨.Retired, setV s 19#5 (bytes16 0xe1#8), e⟩ := by
   unfold bytes16
   inst_tac w4f07e433
 
 /-- `ld1 { v22.2d }, [x1]` -/
-@[isakit_exec] theorem ld1_4c407c36 (s : State) (m : Memory) :
-    w4c407c36 s m 0x4c407c36#32 =
-      ⟨.Retired, setV s 22#5 (m.read (s.R 1#5) 128), m⟩ := by
+@[isakit_exec] theorem ld1_4c407c36 (s : State) (e : MemEnv) :
+    w4c407c36 s e 0x4c407c36#32 =
+      ⟨.Retired, setV s 22#5 (e.mem.read (s.R 1#5) 128), ((e).loaded (s.R 1#5) 64).loaded (s.R 1#5 + 8#64) 64⟩ := by
   inst_tac w4c407c36
 
 /-- `ext v22.16b, v22.16b, v22.16b, #0x8` -/
-@[isakit_exec] theorem ext_6e1642d6 (s : State) (m : Memory) :
-    w6e1642d6 s m 0x6e1642d6#32 =
-      ⟨.Retired, setV s 22#5 (swap (V s 22#5)), m⟩ := by
+@[isakit_exec] theorem ext_6e1642d6 (s : State) (e : MemEnv) :
+    w6e1642d6 s e 0x6e1642d6#32 =
+      ⟨.Retired, setV s 22#5 (swap (V s 22#5)), e⟩ := by
   inst_tac w6e1642d6
 
 /-- `csel x12, xzr, x12, eq` -/
-@[isakit_exec] theorem csel_9a8c03ec (s : State) (m : Memory) :
-    w9a8c03ec s m 0x9a8c03ec#32 =
-      ⟨.Retired, { s with R := Isakit.update s.R 12#5 (if s.PSTATE.Z then 0#64 else (s.R 12#5)) }, m⟩ := by
+@[isakit_exec] theorem csel_9a8c03ec (s : State) (e : MemEnv) :
+    w9a8c03ec s e 0x9a8c03ec#32 =
+      ⟨.Retired, { s with R := Isakit.update s.R 12#5 (if s.PSTATE.Z then 0#64 else (s.R 12#5)) }, e⟩ := by
   inst_tac w9a8c03ec
 
 /-- `ext v0.16b, v0.16b, v0.16b, #0x8` -/
-@[isakit_exec] theorem ext_6e004000 (s : State) (m : Memory) :
-    w6e004000 s m 0x6e004000#32 =
-      ⟨.Retired, setV s 0#5 (swap (V s 0#5)), m⟩ := by
+@[isakit_exec] theorem ext_6e004000 (s : State) (e : MemEnv) :
+    w6e004000 s e 0x6e004000#32 =
+      ⟨.Retired, setV s 0#5 (swap (V s 0#5)), e⟩ := by
   inst_tac w6e004000
 
 /-- `ld1 { v16.2d }, [x2], #16` -/
-@[isakit_exec] theorem ld1_4cdf7c50 (s : State) (m : Memory) :
-    w4cdf7c50 s m 0x4cdf7c50#32 =
-      ⟨.Retired, { setV s 16#5 (m.read (s.R 2#5) 128) with R := Isakit.update s.R 2#5 (s.R 2#5 + 0x10#64) }, m⟩ := by
+@[isakit_exec] theorem ld1_4cdf7c50 (s : State) (e : MemEnv) :
+    w4cdf7c50 s e 0x4cdf7c50#32 =
+      ⟨.Retired, { setV s 16#5 (e.mem.read (s.R 2#5) 128) with R := Isakit.update s.R 2#5 (s.R 2#5 + 0x10#64) }, ((e).loaded (s.R 2#5) 64).loaded (s.R 2#5 + 8#64) 64⟩ := by
   inst_tac w4cdf7c50
 
 /-- `shl v19.2d, v19.2d, #0x39` -/
-@[isakit_exec] theorem shl_4f795673 (s : State) (m : Memory) :
-    w4f795673 s m 0x4f795673#32 =
-      ⟨.Retired, setV s 19#5 (shl2d 57 (V s 19#5)), m⟩ := by
+@[isakit_exec] theorem shl_4f795673 (s : State) (e : MemEnv) :
+    w4f795673 s e 0x4f795673#32 =
+      ⟨.Retired, setV s 19#5 (shl2d 57 (V s 19#5)), e⟩ := by
   inst_tac w4f795673
 
 /-- `rev64 v16.16b, v16.16b` -/
-@[isakit_exec] theorem rev64_4e200a10 (s : State) (m : Memory) :
-    w4e200a10 s m 0x4e200a10#32 =
-      ⟨.Retired, setV s 16#5 (rev64 (V s 16#5)), m⟩ := by
+@[isakit_exec] theorem rev64_4e200a10 (s : State) (e : MemEnv) :
+    w4e200a10 s e 0x4e200a10#32 =
+      ⟨.Retired, setV s 16#5 (rev64 (V s 16#5)), e⟩ := by
   inst_tac w4e200a10
 
 /-- `rev64 v0.16b, v0.16b` -/
-@[isakit_exec] theorem rev64_4e200800 (s : State) (m : Memory) :
-    w4e200800 s m 0x4e200800#32 =
-      ⟨.Retired, setV s 0#5 (rev64 (V s 0#5)), m⟩ := by
+@[isakit_exec] theorem rev64_4e200800 (s : State) (e : MemEnv) :
+    w4e200800 s e 0x4e200800#32 =
+      ⟨.Retired, setV s 0#5 (rev64 (V s 0#5)), e⟩ := by
   inst_tac w4e200800
 
 /-- `ext v3.16b, v16.16b, v16.16b, #0x8` -/
-@[isakit_exec] theorem ext_6e104203 (s : State) (m : Memory) :
-    w6e104203 s m 0x6e104203#32 =
-      ⟨.Retired, setV s 3#5 (swap (V s 16#5)), m⟩ := by
+@[isakit_exec] theorem ext_6e104203 (s : State) (e : MemEnv) :
+    w6e104203 s e 0x6e104203#32 =
+      ⟨.Retired, setV s 3#5 (swap (V s 16#5)), e⟩ := by
   inst_tac w6e104203
 
 /-- `b.lo 0x3e0 <gcm_ghash_v8+0x110>` -/
-@[isakit_exec] theorem b_lo_54000663 (s : State) (m : Memory) (h : (s.PC + 0xcc#64).extractLsb' 55 9 = 0#9) :
-    w54000663 s m 0x54000663#32 =
-      ⟨.Retired, { s with Branchtypetaken := if !s.PSTATE.C then .BranchType_DIR else s.Branchtypetaken, PC := if !s.PSTATE.C then s.PC + 0xcc#64 else s.PC }, m⟩ := by
+@[isakit_exec] theorem b_lo_54000663 (s : State) (e : MemEnv) (h : (s.PC + 0xcc#64).extractLsb' 55 9 = 0#9) :
+    w54000663 s e 0x54000663#32 =
+      ⟨.Retired, { s with Branchtypetaken := if !s.PSTATE.C then .BranchType_DIR else s.Branchtypetaken, PC := if !s.PSTATE.C then s.PC + 0xcc#64 else s.PC }, e⟩ := by
   inst_tac w54000663
 
 /-- `ld1 { v17.2d }, [x2], x12` -/
-@[isakit_exec] theorem ld1_4ccc7c51 (s : State) (m : Memory) :
-    w4ccc7c51 s m 0x4ccc7c51#32 =
-      ⟨.Retired, { setV s 17#5 (m.read (s.R 2#5) 128) with R := Isakit.update s.R 2#5 (s.R 2#5 + (s.R 12#5)) }, m⟩ := by
+@[isakit_exec] theorem ld1_4ccc7c51 (s : State) (e : MemEnv) :
+    w4ccc7c51 s e 0x4ccc7c51#32 =
+      ⟨.Retired, { setV s 17#5 (e.mem.read (s.R 2#5) 128) with R := Isakit.update s.R 2#5 (s.R 2#5 + (s.R 12#5)) }, ((e).loaded (s.R 2#5) 64).loaded (s.R 2#5 + 8#64) 64⟩ := by
   inst_tac w4ccc7c51
 
 /-- `rev64 v17.16b, v17.16b` -/
-@[isakit_exec] theorem rev64_4e200a31 (s : State) (m : Memory) :
-    w4e200a31 s m 0x4e200a31#32 =
-      ⟨.Retired, setV s 17#5 (rev64 (V s 17#5)), m⟩ := by
+@[isakit_exec] theorem rev64_4e200a31 (s : State) (e : MemEnv) :
+    w4e200a31 s e 0x4e200a31#32 =
+      ⟨.Retired, setV s 17#5 (rev64 (V s 17#5)), e⟩ := by
   inst_tac w4e200a31
 
 /-- `ext v7.16b, v17.16b, v17.16b, #0x8` -/
-@[isakit_exec] theorem ext_6e114227 (s : State) (m : Memory) :
-    w6e114227 s m 0x6e114227#32 =
-      ⟨.Retired, setV s 7#5 (swap (V s 17#5)), m⟩ := by
+@[isakit_exec] theorem ext_6e114227 (s : State) (e : MemEnv) :
+    w6e114227 s e 0x6e114227#32 =
+      ⟨.Retired, setV s 7#5 (swap (V s 17#5)), e⟩ := by
   inst_tac w6e114227
 
 /-- `eor v3.16b, v3.16b, v0.16b` -/
-@[isakit_exec] theorem eor_6e201c63 (s : State) (m : Memory) :
-    w6e201c63 s m 0x6e201c63#32 =
-      ⟨.Retired, setV s 3#5 ((V s 3#5) ^^^ (V s 0#5)), m⟩ := by
+@[isakit_exec] theorem eor_6e201c63 (s : State) (e : MemEnv) :
+    w6e201c63 s e 0x6e201c63#32 =
+      ⟨.Retired, setV s 3#5 ((V s 3#5) ^^^ (V s 0#5)), e⟩ := by
   inst_tac w6e201c63
 
 /-- `pmull v4.1q, v20.1d, v7.1d` -/
-@[isakit_exec] theorem pmull_0ee7e284 (s : State) (m : Memory) :
-    w0ee7e284 s m 0x0ee7e284#32 =
-      ⟨.Retired, setV s 4#5 (Isakit.clmul 128 (lo (V s 20#5)) (lo (V s 7#5))), m⟩ := by
+@[isakit_exec] theorem pmull_0ee7e284 (s : State) (e : MemEnv) :
+    w0ee7e284 s e 0x0ee7e284#32 =
+      ⟨.Retired, setV s 4#5 (Isakit.clmul 128 (lo (V s 20#5)) (lo (V s 7#5))), e⟩ := by
   inst_tac w0ee7e284
 
 /-- `eor v17.16b, v17.16b, v7.16b` -/
-@[isakit_exec] theorem eor_6e271e31 (s : State) (m : Memory) :
-    w6e271e31 s m 0x6e271e31#32 =
-      ⟨.Retired, setV s 17#5 ((V s 17#5) ^^^ (V s 7#5)), m⟩ := by
+@[isakit_exec] theorem eor_6e271e31 (s : State) (e : MemEnv) :
+    w6e271e31 s e 0x6e271e31#32 =
+      ⟨.Retired, setV s 17#5 ((V s 17#5) ^^^ (V s 7#5)), e⟩ := by
   inst_tac w6e271e31
 
 /-- `pmull2 v6.1q, v20.2d, v7.2d` -/
-@[isakit_exec] theorem pmull2_4ee7e286 (s : State) (m : Memory) :
-    w4ee7e286 s m 0x4ee7e286#32 =
-      ⟨.Retired, setV s 6#5 (Isakit.clmul 128 (hi (V s 20#5)) (hi (V s 7#5))), m⟩ := by
+@[isakit_exec] theorem pmull2_4ee7e286 (s : State) (e : MemEnv) :
+    w4ee7e286 s e 0x4ee7e286#32 =
+      ⟨.Retired, setV s 6#5 (Isakit.clmul 128 (hi (V s 20#5)) (hi (V s 7#5))), e⟩ := by
   inst_tac w4ee7e286
 
 /-- `b 0x340 <gcm_ghash_v8+0x70>` -/
-@[isakit_exec] theorem b_14000003 (s : State) (m : Memory) (h : (s.PC + 0xc#64).extractLsb' 55 9 = 0#9) :
-    w14000003 s m 0x14000003#32 =
-      ⟨.Retired, { s with Branchtypetaken := .BranchType_DIR, PC := s.PC + 0xc#64 }, m⟩ := by
+@[isakit_exec] theorem b_14000003 (s : State) (e : MemEnv) (h : (s.PC + 0xc#64).extractLsb' 55 9 = 0#9) :
+    w14000003 s e 0x14000003#32 =
+      ⟨.Retired, { s with Branchtypetaken := .BranchType_DIR, PC := s.PC + 0xc#64 }, e⟩ := by
   inst_tac w14000003
 
 /-- `nop` -/
-@[isakit_exec] theorem nop_d503201f (s : State) (m : Memory) :
-    wd503201f s m 0xd503201f#32 =
-      ⟨.Retired, s, m⟩ := by
+@[isakit_exec] theorem nop_d503201f (s : State) (e : MemEnv) :
+    wd503201f s e 0xd503201f#32 =
+      ⟨.Retired, s, e⟩ := by
   inst_tac wd503201f
 
 /-- `ext v18.16b, v3.16b, v3.16b, #0x8` -/
-@[isakit_exec] theorem ext_6e034072 (s : State) (m : Memory) :
-    w6e034072 s m 0x6e034072#32 =
-      ⟨.Retired, setV s 18#5 (swap (V s 3#5)), m⟩ := by
+@[isakit_exec] theorem ext_6e034072 (s : State) (e : MemEnv) :
+    w6e034072 s e 0x6e034072#32 =
+      ⟨.Retired, setV s 18#5 (swap (V s 3#5)), e⟩ := by
   inst_tac w6e034072
 
 /-- `pmull v0.1q, v22.1d, v3.1d` -/
-@[isakit_exec] theorem pmull_0ee3e2c0 (s : State) (m : Memory) :
-    w0ee3e2c0 s m 0x0ee3e2c0#32 =
-      ⟨.Retired, setV s 0#5 (Isakit.clmul 128 (lo (V s 22#5)) (lo (V s 3#5))), m⟩ := by
+@[isakit_exec] theorem pmull_0ee3e2c0 (s : State) (e : MemEnv) :
+    w0ee3e2c0 s e 0x0ee3e2c0#32 =
+      ⟨.Retired, setV s 0#5 (Isakit.clmul 128 (lo (V s 22#5)) (lo (V s 3#5))), e⟩ := by
   inst_tac w0ee3e2c0
 
 /-- `csel x12, xzr, x12, lo` -/
-@[isakit_exec] theorem csel_9a8c33ec (s : State) (m : Memory) :
-    w9a8c33ec s m 0x9a8c33ec#32 =
-      ⟨.Retired, { s with R := Isakit.update s.R 12#5 (if !s.PSTATE.C then 0#64 else (s.R 12#5)) }, m⟩ := by
+@[isakit_exec] theorem csel_9a8c33ec (s : State) (e : MemEnv) :
+    w9a8c33ec s e 0x9a8c33ec#32 =
+      ⟨.Retired, { s with R := Isakit.update s.R 12#5 (if !s.PSTATE.C then 0#64 else (s.R 12#5)) }, e⟩ := by
   inst_tac w9a8c33ec
 
 /-- `pmull v5.1q, v21.1d, v17.1d` -/
-@[isakit_exec] theorem pmull_0ef1e2a5 (s : State) (m : Memory) :
-    w0ef1e2a5 s m 0x0ef1e2a5#32 =
-      ⟨.Retired, setV s 5#5 (Isakit.clmul 128 (lo (V s 21#5)) (lo (V s 17#5))), m⟩ := by
+@[isakit_exec] theorem pmull_0ef1e2a5 (s : State) (e : MemEnv) :
+    w0ef1e2a5 s e 0x0ef1e2a5#32 =
+      ⟨.Retired, setV s 5#5 (Isakit.clmul 128 (lo (V s 21#5)) (lo (V s 17#5))), e⟩ := by
   inst_tac w0ef1e2a5
 
 /-- `eor v18.16b, v18.16b, v3.16b` -/
-@[isakit_exec] theorem eor_6e231e52 (s : State) (m : Memory) :
-    w6e231e52 s m 0x6e231e52#32 =
-      ⟨.Retired, setV s 18#5 ((V s 18#5) ^^^ (V s 3#5)), m⟩ := by
+@[isakit_exec] theorem eor_6e231e52 (s : State) (e : MemEnv) :
+    w6e231e52 s e 0x6e231e52#32 =
+      ⟨.Retired, setV s 18#5 ((V s 18#5) ^^^ (V s 3#5)), e⟩ := by
   inst_tac w6e231e52
 
 /-- `pmull2 v2.1q, v22.2d, v3.2d` -/
-@[isakit_exec] theorem pmull2_4ee3e2c2 (s : State) (m : Memory) :
-    w4ee3e2c2 s m 0x4ee3e2c2#32 =
-      ⟨.Retired, setV s 2#5 (Isakit.clmul 128 (hi (V s 22#5)) (hi (V s 3#5))), m⟩ := by
+@[isakit_exec] theorem pmull2_4ee3e2c2 (s : State) (e : MemEnv) :
+    w4ee3e2c2 s e 0x4ee3e2c2#32 =
+      ⟨.Retired, setV s 2#5 (Isakit.clmul 128 (hi (V s 22#5)) (hi (V s 3#5))), e⟩ := by
   inst_tac w4ee3e2c2
 
 /-- `eor v0.16b, v0.16b, v4.16b` -/
-@[isakit_exec] theorem eor_6e241c00 (s : State) (m : Memory) :
-    w6e241c00 s m 0x6e241c00#32 =
-      ⟨.Retired, setV s 0#5 ((V s 0#5) ^^^ (V s 4#5)), m⟩ := by
+@[isakit_exec] theorem eor_6e241c00 (s : State) (e : MemEnv) :
+    w6e241c00 s e 0x6e241c00#32 =
+      ⟨.Retired, setV s 0#5 ((V s 0#5) ^^^ (V s 4#5)), e⟩ := by
   inst_tac w6e241c00
 
 /-- `pmull2 v1.1q, v21.2d, v18.2d` -/
-@[isakit_exec] theorem pmull2_4ef2e2a1 (s : State) (m : Memory) :
-    w4ef2e2a1 s m 0x4ef2e2a1#32 =
-      ⟨.Retired, setV s 1#5 (Isakit.clmul 128 (hi (V s 21#5)) (hi (V s 18#5))), m⟩ := by
+@[isakit_exec] theorem pmull2_4ef2e2a1 (s : State) (e : MemEnv) :
+    w4ef2e2a1 s e 0x4ef2e2a1#32 =
+      ⟨.Retired, setV s 1#5 (Isakit.clmul 128 (hi (V s 21#5)) (hi (V s 18#5))), e⟩ := by
   inst_tac w4ef2e2a1
 
 /-- `ld1 { v16.2d }, [x2], x12` -/
-@[isakit_exec] theorem ld1_4ccc7c50 (s : State) (m : Memory) :
-    w4ccc7c50 s m 0x4ccc7c50#32 =
-      ⟨.Retired, { setV s 16#5 (m.read (s.R 2#5) 128) with R := Isakit.update s.R 2#5 (s.R 2#5 + (s.R 12#5)) }, m⟩ := by
+@[isakit_exec] theorem ld1_4ccc7c50 (s : State) (e : MemEnv) :
+    w4ccc7c50 s e 0x4ccc7c50#32 =
+      ⟨.Retired, { setV s 16#5 (e.mem.read (s.R 2#5) 128) with R := Isakit.update s.R 2#5 (s.R 2#5 + (s.R 12#5)) }, ((e).loaded (s.R 2#5) 64).loaded (s.R 2#5 + 8#64) 64⟩ := by
   inst_tac w4ccc7c50
 
 /-- `eor v2.16b, v2.16b, v6.16b` -/
-@[isakit_exec] theorem eor_6e261c42 (s : State) (m : Memory) :
-    w6e261c42 s m 0x6e261c42#32 =
-      ⟨.Retired, setV s 2#5 ((V s 2#5) ^^^ (V s 6#5)), m⟩ := by
+@[isakit_exec] theorem eor_6e261c42 (s : State) (e : MemEnv) :
+    w6e261c42 s e 0x6e261c42#32 =
+      ⟨.Retired, setV s 2#5 ((V s 2#5) ^^^ (V s 6#5)), e⟩ := by
   inst_tac w6e261c42
 
 /-- `eor v1.16b, v1.16b, v5.16b` -/
-@[isakit_exec] theorem eor_6e251c21 (s : State) (m : Memory) :
-    w6e251c21 s m 0x6e251c21#32 =
-      ⟨.Retired, setV s 1#5 ((V s 1#5) ^^^ (V s 5#5)), m⟩ := by
+@[isakit_exec] theorem eor_6e251c21 (s : State) (e : MemEnv) :
+    w6e251c21 s e 0x6e251c21#32 =
+      ⟨.Retired, setV s 1#5 ((V s 1#5) ^^^ (V s 5#5)), e⟩ := by
   inst_tac w6e251c21
 
 /-- `ext v17.16b, v0.16b, v2.16b, #0x8` -/
-@[isakit_exec] theorem ext_6e024011 (s : State) (m : Memory) :
-    w6e024011 s m 0x6e024011#32 =
-      ⟨.Retired, setV s 17#5 (lo (V s 2#5) ++ hi (V s 0#5)), m⟩ := by
+@[isakit_exec] theorem ext_6e024011 (s : State) (e : MemEnv) :
+    w6e024011 s e 0x6e024011#32 =
+      ⟨.Retired, setV s 17#5 (lo (V s 2#5) ++ hi (V s 0#5)), e⟩ := by
   inst_tac w6e024011
 
 /-- `eor v18.16b, v0.16b, v2.16b` -/
-@[isakit_exec] theorem eor_6e221c12 (s : State) (m : Memory) :
-    w6e221c12 s m 0x6e221c12#32 =
-      ⟨.Retired, setV s 18#5 ((V s 0#5) ^^^ (V s 2#5)), m⟩ := by
+@[isakit_exec] theorem eor_6e221c12 (s : State) (e : MemEnv) :
+    w6e221c12 s e 0x6e221c12#32 =
+      ⟨.Retired, setV s 18#5 ((V s 0#5) ^^^ (V s 2#5)), e⟩ := by
   inst_tac w6e221c12
 
 /-- `eor v1.16b, v1.16b, v17.16b` -/
-@[isakit_exec] theorem eor_6e311c21 (s : State) (m : Memory) :
-    w6e311c21 s m 0x6e311c21#32 =
-      ⟨.Retired, setV s 1#5 ((V s 1#5) ^^^ (V s 17#5)), m⟩ := by
+@[isakit_exec] theorem eor_6e311c21 (s : State) (e : MemEnv) :
+    w6e311c21 s e 0x6e311c21#32 =
+      ⟨.Retired, setV s 1#5 ((V s 1#5) ^^^ (V s 17#5)), e⟩ := by
   inst_tac w6e311c21
 
 /-- `eor v1.16b, v1.16b, v18.16b` -/
-@[isakit_exec] theorem eor_6e321c21 (s : State) (m : Memory) :
-    w6e321c21 s m 0x6e321c21#32 =
-      ⟨.Retired, setV s 1#5 ((V s 1#5) ^^^ (V s 18#5)), m⟩ := by
+@[isakit_exec] theorem eor_6e321c21 (s : State) (e : MemEnv) :
+    w6e321c21 s e 0x6e321c21#32 =
+      ⟨.Retired, setV s 1#5 ((V s 1#5) ^^^ (V s 18#5)), e⟩ := by
   inst_tac w6e321c21
 
 /-- `pmull v18.1q, v0.1d, v19.1d` -/
-@[isakit_exec] theorem pmull_0ef3e012 (s : State) (m : Memory) :
-    w0ef3e012 s m 0x0ef3e012#32 =
-      ⟨.Retired, setV s 18#5 (Isakit.clmul 128 (lo (V s 0#5)) (lo (V s 19#5))), m⟩ := by
+@[isakit_exec] theorem pmull_0ef3e012 (s : State) (e : MemEnv) :
+    w0ef3e012 s e 0x0ef3e012#32 =
+      ⟨.Retired, setV s 18#5 (Isakit.clmul 128 (lo (V s 0#5)) (lo (V s 19#5))), e⟩ := by
   inst_tac w0ef3e012
 
 /-- `mov v2.d[0], v1.d[1]` -/
-@[isakit_exec] theorem mov_6e084422 (s : State) (m : Memory) :
-    w6e084422 s m 0x6e084422#32 =
-      ⟨.Retired, setV s 2#5 (hi (V s 2#5) ++ hi (V s 1#5)), m⟩ := by
+@[isakit_exec] theorem mov_6e084422 (s : State) (e : MemEnv) :
+    w6e084422 s e 0x6e084422#32 =
+      ⟨.Retired, setV s 2#5 (hi (V s 2#5) ++ hi (V s 1#5)), e⟩ := by
   inst_tac w6e084422
 
 /-- `mov v1.d[1], v0.d[0]` -/
-@[isakit_exec] theorem mov_6e180401 (s : State) (m : Memory) :
-    w6e180401 s m 0x6e180401#32 =
-      ⟨.Retired, setV s 1#5 (lo (V s 0#5) ++ lo (V s 1#5)), m⟩ := by
+@[isakit_exec] theorem mov_6e180401 (s : State) (e : MemEnv) :
+    w6e180401 s e 0x6e180401#32 =
+      ⟨.Retired, setV s 1#5 (lo (V s 0#5) ++ lo (V s 1#5)), e⟩ := by
   inst_tac w6e180401
 
 /-- `eor v0.16b, v1.16b, v18.16b` -/
-@[isakit_exec] theorem eor_6e321c20 (s : State) (m : Memory) :
-    w6e321c20 s m 0x6e321c20#32 =
-      ⟨.Retired, setV s 0#5 ((V s 1#5) ^^^ (V s 18#5)), m⟩ := by
+@[isakit_exec] theorem eor_6e321c20 (s : State) (e : MemEnv) :
+    w6e321c20 s e 0x6e321c20#32 =
+      ⟨.Retired, setV s 0#5 ((V s 1#5) ^^^ (V s 18#5)), e⟩ := by
   inst_tac w6e321c20
 
 /-- `eor v3.16b, v3.16b, v2.16b` -/
-@[isakit_exec] theorem eor_6e221c63 (s : State) (m : Memory) :
-    w6e221c63 s m 0x6e221c63#32 =
-      ⟨.Retired, setV s 3#5 ((V s 3#5) ^^^ (V s 2#5)), m⟩ := by
+@[isakit_exec] theorem eor_6e221c63 (s : State) (e : MemEnv) :
+    w6e221c63 s e 0x6e221c63#32 =
+      ⟨.Retired, setV s 3#5 ((V s 3#5) ^^^ (V s 2#5)), e⟩ := by
   inst_tac w6e221c63
 
 /-- `ext v18.16b, v0.16b, v0.16b, #0x8` -/
-@[isakit_exec] theorem ext_6e004012 (s : State) (m : Memory) :
-    w6e004012 s m 0x6e004012#32 =
-      ⟨.Retired, setV s 18#5 (swap (V s 0#5)), m⟩ := by
+@[isakit_exec] theorem ext_6e004012 (s : State) (e : MemEnv) :
+    w6e004012 s e 0x6e004012#32 =
+      ⟨.Retired, setV s 18#5 (swap (V s 0#5)), e⟩ := by
   inst_tac w6e004012
 
 /-- `pmull v0.1q, v0.1d, v19.1d` -/
-@[isakit_exec] theorem pmull_0ef3e000 (s : State) (m : Memory) :
-    w0ef3e000 s m 0x0ef3e000#32 =
-      ⟨.Retired, setV s 0#5 (Isakit.clmul 128 (lo (V s 0#5)) (lo (V s 19#5))), m⟩ := by
+@[isakit_exec] theorem pmull_0ef3e000 (s : State) (e : MemEnv) :
+    w0ef3e000 s e 0x0ef3e000#32 =
+      ⟨.Retired, setV s 0#5 (Isakit.clmul 128 (lo (V s 0#5)) (lo (V s 19#5))), e⟩ := by
   inst_tac w0ef3e000
 
 /-- `eor v3.16b, v3.16b, v18.16b` -/
-@[isakit_exec] theorem eor_6e321c63 (s : State) (m : Memory) :
-    w6e321c63 s m 0x6e321c63#32 =
-      ⟨.Retired, setV s 3#5 ((V s 3#5) ^^^ (V s 18#5)), m⟩ := by
+@[isakit_exec] theorem eor_6e321c63 (s : State) (e : MemEnv) :
+    w6e321c63 s e 0x6e321c63#32 =
+      ⟨.Retired, setV s 3#5 ((V s 3#5) ^^^ (V s 18#5)), e⟩ := by
   inst_tac w6e321c63
 
 /-- `b.hs 0x340 <gcm_ghash_v8+0x70>` -/
-@[isakit_exec] theorem b_hs_54fffbc2 (s : State) (m : Memory) (h : (s.PC + 0xffffffffffffff78#64).extractLsb' 55 9 = 0#9) :
-    w54fffbc2 s m 0x54fffbc2#32 =
-      ⟨.Retired, { s with Branchtypetaken := if s.PSTATE.C then .BranchType_DIR else s.Branchtypetaken, PC := if s.PSTATE.C then s.PC + 0xffffffffffffff78#64 else s.PC }, m⟩ := by
+@[isakit_exec] theorem b_hs_54fffbc2 (s : State) (e : MemEnv) (h : (s.PC + 0xffffffffffffff78#64).extractLsb' 55 9 = 0#9) :
+    w54fffbc2 s e 0x54fffbc2#32 =
+      ⟨.Retired, { s with Branchtypetaken := if s.PSTATE.C then .BranchType_DIR else s.Branchtypetaken, PC := if s.PSTATE.C then s.PC + 0xffffffffffffff78#64 else s.PC }, e⟩ := by
   inst_tac w54fffbc2
 
 /-- `eor v2.16b, v2.16b, v18.16b` -/
-@[isakit_exec] theorem eor_6e321c42 (s : State) (m : Memory) :
-    w6e321c42 s m 0x6e321c42#32 =
-      ⟨.Retired, setV s 2#5 ((V s 2#5) ^^^ (V s 18#5)), m⟩ := by
+@[isakit_exec] theorem eor_6e321c42 (s : State) (e : MemEnv) :
+    w6e321c42 s e 0x6e321c42#32 =
+      ⟨.Retired, setV s 2#5 ((V s 2#5) ^^^ (V s 18#5)), e⟩ := by
   inst_tac w6e321c42
 
 /-- `adds x3, x3, #0x20` -/
-@[isakit_exec] theorem adds_b1008063 (s : State) (m : Memory) :
-    wb1008063 s m 0xb1008063#32 =
-      ⟨.Retired, { s with PSTATE.C := addC (s.R 3#5) 0x20#64, PSTATE.N := ((s.R 3#5) + 0x20#64).msb, PSTATE.V := addV (s.R 3#5) 0x20#64, PSTATE.Z := ((s.R 3#5) + 0x20#64 == 0#64), R := Isakit.update s.R 3#5 ((s.R 3#5) + 0x20#64) }, m⟩ := by
+@[isakit_exec] theorem adds_b1008063 (s : State) (e : MemEnv) :
+    wb1008063 s e 0xb1008063#32 =
+      ⟨.Retired, { s with PSTATE.C := addC (s.R 3#5) 0x20#64, PSTATE.N := ((s.R 3#5) + 0x20#64).msb, PSTATE.V := addV (s.R 3#5) 0x20#64, PSTATE.Z := ((s.R 3#5) + 0x20#64 == 0#64), R := Isakit.update s.R 3#5 ((s.R 3#5) + 0x20#64) }, e⟩ := by
   inst_tac wb1008063
 
 /-- `eor v0.16b, v0.16b, v2.16b` -/
-@[isakit_exec] theorem eor_6e221c00 (s : State) (m : Memory) :
-    w6e221c00 s m 0x6e221c00#32 =
-      ⟨.Retired, setV s 0#5 ((V s 0#5) ^^^ (V s 2#5)), m⟩ := by
+@[isakit_exec] theorem eor_6e221c00 (s : State) (e : MemEnv) :
+    w6e221c00 s e 0x6e221c00#32 =
+      ⟨.Retired, setV s 0#5 ((V s 0#5) ^^^ (V s 2#5)), e⟩ := by
   inst_tac w6e221c00
 
 /-- `b.eq 0x42c <gcm_ghash_v8+0x15c>` -/
-@[isakit_exec] theorem b_eq_54000280 (s : State) (m : Memory) (h : (s.PC + 0x50#64).extractLsb' 55 9 = 0#9) :
-    w54000280 s m 0x54000280#32 =
-      ⟨.Retired, { s with Branchtypetaken := if s.PSTATE.Z then .BranchType_DIR else s.Branchtypetaken, PC := if s.PSTATE.Z then s.PC + 0x50#64 else s.PC }, m⟩ := by
+@[isakit_exec] theorem b_eq_54000280 (s : State) (e : MemEnv) (h : (s.PC + 0x50#64).extractLsb' 55 9 = 0#9) :
+    w54000280 s e 0x54000280#32 =
+      ⟨.Retired, { s with Branchtypetaken := if s.PSTATE.Z then .BranchType_DIR else s.Branchtypetaken, PC := if s.PSTATE.Z then s.PC + 0x50#64 else s.PC }, e⟩ := by
   inst_tac w54000280
 
 /-- `eor v17.16b, v16.16b, v18.16b` -/
-@[isakit_exec] theorem eor_6e321e11 (s : State) (m : Memory) :
-    w6e321e11 s m 0x6e321e11#32 =
-      ⟨.Retired, setV s 17#5 ((V s 16#5) ^^^ (V s 18#5)), m⟩ := by
+@[isakit_exec] theorem eor_6e321e11 (s : State) (e : MemEnv) :
+    w6e321e11 s e 0x6e321e11#32 =
+      ⟨.Retired, setV s 17#5 ((V s 16#5) ^^^ (V s 18#5)), e⟩ := by
   inst_tac w6e321e11
 
 /-- `pmull v0.1q, v20.1d, v3.1d` -/
-@[isakit_exec] theorem pmull_0ee3e280 (s : State) (m : Memory) :
-    w0ee3e280 s m 0x0ee3e280#32 =
-      ⟨.Retired, setV s 0#5 (Isakit.clmul 128 (lo (V s 20#5)) (lo (V s 3#5))), m⟩ := by
+@[isakit_exec] theorem pmull_0ee3e280 (s : State) (e : MemEnv) :
+    w0ee3e280 s e 0x0ee3e280#32 =
+      ⟨.Retired, setV s 0#5 (Isakit.clmul 128 (lo (V s 20#5)) (lo (V s 3#5))), e⟩ := by
   inst_tac w0ee3e280
 
 /-- `eor v17.16b, v17.16b, v3.16b` -/
-@[isakit_exec] theorem eor_6e231e31 (s : State) (m : Memory) :
-    w6e231e31 s m 0x6e231e31#32 =
-      ⟨.Retired, setV s 17#5 ((V s 17#5) ^^^ (V s 3#5)), m⟩ := by
+@[isakit_exec] theorem eor_6e231e31 (s : State) (e : MemEnv) :
+    w6e231e31 s e 0x6e231e31#32 =
+      ⟨.Retired, setV s 17#5 ((V s 17#5) ^^^ (V s 3#5)), e⟩ := by
   inst_tac w6e231e31
 
 /-- `pmull2 v2.1q, v20.2d, v3.2d` -/
-@[isakit_exec] theorem pmull2_4ee3e282 (s : State) (m : Memory) :
-    w4ee3e282 s m 0x4ee3e282#32 =
-      ⟨.Retired, setV s 2#5 (Isakit.clmul 128 (hi (V s 20#5)) (hi (V s 3#5))), m⟩ := by
+@[isakit_exec] theorem pmull2_4ee3e282 (s : State) (e : MemEnv) :
+    w4ee3e282 s e 0x4ee3e282#32 =
+      ⟨.Retired, setV s 2#5 (Isakit.clmul 128 (hi (V s 20#5)) (hi (V s 3#5))), e⟩ := by
   inst_tac w4ee3e282
 
 /-- `pmull v1.1q, v21.1d, v17.1d` -/
-@[isakit_exec] theorem pmull_0ef1e2a1 (s : State) (m : Memory) :
-    w0ef1e2a1 s m 0x0ef1e2a1#32 =
-      ⟨.Retired, setV s 1#5 (Isakit.clmul 128 (lo (V s 21#5)) (lo (V s 17#5))), m⟩ := by
+@[isakit_exec] theorem pmull_0ef1e2a1 (s : State) (e : MemEnv) :
+    w0ef1e2a1 s e 0x0ef1e2a1#32 =
+      ⟨.Retired, setV s 1#5 (Isakit.clmul 128 (lo (V s 21#5)) (lo (V s 17#5))), e⟩ := by
   inst_tac w0ef1e2a1
 
 /-- `eor v18.16b, v18.16b, v2.16b` -/
-@[isakit_exec] theorem eor_6e221e52 (s : State) (m : Memory) :
-    w6e221e52 s m 0x6e221e52#32 =
-      ⟨.Retired, setV s 18#5 ((V s 18#5) ^^^ (V s 2#5)), m⟩ := by
+@[isakit_exec] theorem eor_6e221e52 (s : State) (e : MemEnv) :
+    w6e221e52 s e 0x6e221e52#32 =
+      ⟨.Retired, setV s 18#5 ((V s 18#5) ^^^ (V s 2#5)), e⟩ := by
   inst_tac w6e221e52
 
 /-- `eor v0.16b, v0.16b, v18.16b` -/
-@[isakit_exec] theorem eor_6e321c00 (s : State) (m : Memory) :
-    w6e321c00 s m 0x6e321c00#32 =
-      ⟨.Retired, setV s 0#5 ((V s 0#5) ^^^ (V s 18#5)), m⟩ := by
+@[isakit_exec] theorem eor_6e321c00 (s : State) (e : MemEnv) :
+    w6e321c00 s e 0x6e321c00#32 =
+      ⟨.Retired, setV s 0#5 ((V s 0#5) ^^^ (V s 18#5)), e⟩ := by
   inst_tac w6e321c00
 
 /-- `st1 { v0.2d }, [x0]` -/
-@[isakit_exec] theorem st1_4c007c00 (s : State) (m : Memory) :
-    w4c007c00 s m 0x4c007c00#32 =
-      ⟨.Retired, s, (((m).write (s.R 0#5) 64 (lo (V s 0#5))).write (s.R 0#5 + 8#64) 64 (hi (V s 0#5)))⟩ := by
+@[isakit_exec] theorem st1_4c007c00 (s : State) (e : MemEnv) :
+    w4c007c00 s e 0x4c007c00#32 =
+      ⟨.Retired, s, (((e).stored (s.R 0#5) 64 (lo (V s 0#5))).stored (s.R 0#5 + 8#64) 64 (hi (V s 0#5)))⟩ := by
   inst_tac w4c007c00
 
 /-- `ret` -/
-@[isakit_exec] theorem ret_d65f03c0 (s : State) (m : Memory) (h : (s.R 30#5).extractLsb' 55 9 = 0#9) :
-    wd65f03c0 s m 0xd65f03c0#32 =
-      ⟨.Retired, { s with BTypeNext := 0#2, Branchtypetaken := .BranchType_RET, PC := s.R 30#5 }, m⟩ := by
+@[isakit_exec] theorem ret_d65f03c0 (s : State) (e : MemEnv) (h : (s.R 30#5).extractLsb' 55 9 = 0#9) :
+    wd65f03c0 s e 0xd65f03c0#32 =
+      ⟨.Retired, { s with BTypeNext := 0#2, Branchtypetaken := .BranchType_RET, PC := s.R 30#5 }, e⟩ := by
   inst_tac wd65f03c0
 
 /-- `ld1 { v20.2d, v21.2d, v22.2d }, [x1], #48` -/
-@[isakit_exec] theorem ld1_4cdf6c34 (s : State) (m : Memory) :
-    w4cdf6c34 s m 0x4cdf6c34#32 =
-      ⟨.Retired, { setV (setV (setV s 20#5 (m.read (s.R 1#5) 128)) 21#5 (m.read (s.R 1#5 + 16#64) 128)) 22#5 (m.read (s.R 1#5 + 32#64) 128) with R := Isakit.update s.R 1#5 (s.R 1#5 + 0x30#64) }, m⟩ := by
+@[isakit_exec] theorem ld1_4cdf6c34 (s : State) (e : MemEnv) :
+    w4cdf6c34 s e 0x4cdf6c34#32 =
+      ⟨.Retired, { setV (setV (setV s 20#5 (e.mem.read (s.R 1#5) 128)) 21#5 (e.mem.read (s.R 1#5 + 16#64) 128)) 22#5 (e.mem.read (s.R 1#5 + 32#64) 128) with R := Isakit.update s.R 1#5 (s.R 1#5 + 0x30#64) }, ((((((e).loaded (s.R 1#5) 64).loaded (s.R 1#5 + 8#64) 64).loaded (s.R 1#5 + 16#64) 64).loaded (s.R 1#5 + 24#64) 64).loaded (s.R 1#5 + 32#64) 64).loaded (s.R 1#5 + 40#64) 64⟩ := by
   inst_tac w4cdf6c34
 
 /-- `ld1 { v26.2d, v27.2d, v28.2d }, [x1]` -/
-@[isakit_exec] theorem ld1_4c406c3a (s : State) (m : Memory) :
-    w4c406c3a s m 0x4c406c3a#32 =
-      ⟨.Retired, setV (setV (setV s 26#5 (m.read (s.R 1#5) 128)) 27#5 (m.read (s.R 1#5 + 16#64) 128)) 28#5 (m.read (s.R 1#5 + 32#64) 128), m⟩ := by
+@[isakit_exec] theorem ld1_4c406c3a (s : State) (e : MemEnv) :
+    w4c406c3a s e 0x4c406c3a#32 =
+      ⟨.Retired, setV (setV (setV s 26#5 (e.mem.read (s.R 1#5) 128)) 27#5 (e.mem.read (s.R 1#5 + 16#64) 128)) 28#5 (e.mem.read (s.R 1#5 + 32#64) 128), ((((((e).loaded (s.R 1#5) 64).loaded (s.R 1#5 + 8#64) 64).loaded (s.R 1#5 + 16#64) 64).loaded (s.R 1#5 + 24#64) 64).loaded (s.R 1#5 + 32#64) 64).loaded (s.R 1#5 + 40#64) 64⟩ := by
   inst_tac w4c406c3a
 
 /-- `ext v26.16b, v26.16b, v26.16b, #0x8` -/
-@[isakit_exec] theorem ext_6e1a435a (s : State) (m : Memory) :
-    w6e1a435a s m 0x6e1a435a#32 =
-      ⟨.Retired, setV s 26#5 (swap (V s 26#5)), m⟩ := by
+@[isakit_exec] theorem ext_6e1a435a (s : State) (e : MemEnv) :
+    w6e1a435a s e 0x6e1a435a#32 =
+      ⟨.Retired, setV s 26#5 (swap (V s 26#5)), e⟩ := by
   inst_tac w6e1a435a
 
 /-- `ext v28.16b, v28.16b, v28.16b, #0x8` -/
-@[isakit_exec] theorem ext_6e1c439c (s : State) (m : Memory) :
-    w6e1c439c s m 0x6e1c439c#32 =
-      ⟨.Retired, setV s 28#5 (swap (V s 28#5)), m⟩ := by
+@[isakit_exec] theorem ext_6e1c439c (s : State) (e : MemEnv) :
+    w6e1c439c s e 0x6e1c439c#32 =
+      ⟨.Retired, setV s 28#5 (swap (V s 28#5)), e⟩ := by
   inst_tac w6e1c439c
 
 /-- `ld1 { v4.2d, v5.2d, v6.2d, v7.2d }, [x2], #64` -/
-@[isakit_exec] theorem ld1_4cdf2c44 (s : State) (m : Memory) :
-    w4cdf2c44 s m 0x4cdf2c44#32 =
-      ⟨.Retired, { setV (setV (setV (setV s 4#5 (m.read (s.R 2#5) 128)) 5#5 (m.read (s.R 2#5 + 16#64) 128)) 6#5 (m.read (s.R 2#5 + 32#64) 128)) 7#5 (m.read (s.R 2#5 + 48#64) 128) with R := Isakit.update s.R 2#5 (s.R 2#5 + 0x40#64) }, m⟩ := by
+@[isakit_exec] theorem ld1_4cdf2c44 (s : State) (e : MemEnv) :
+    w4cdf2c44 s e 0x4cdf2c44#32 =
+      ⟨.Retired, { setV (setV (setV (setV s 4#5 (e.mem.read (s.R 2#5) 128)) 5#5 (e.mem.read (s.R 2#5 + 16#64) 128)) 6#5 (e.mem.read (s.R 2#5 + 32#64) 128)) 7#5 (e.mem.read (s.R 2#5 + 48#64) 128) with R := Isakit.update s.R 2#5 (s.R 2#5 + 0x40#64) }, ((((((((e).loaded (s.R 2#5) 64).loaded (s.R 2#5 + 8#64) 64).loaded (s.R 2#5 + 16#64) 64).loaded (s.R 2#5 + 24#64) 64).loaded (s.R 2#5 + 32#64) 64).loaded (s.R 2#5 + 40#64) 64).loaded (s.R 2#5 + 48#64) 64).loaded (s.R 2#5 + 56#64) 64⟩ := by
   inst_tac w4cdf2c44
 
 /-- `rev64 v5.16b, v5.16b` -/
-@[isakit_exec] theorem rev64_4e2008a5 (s : State) (m : Memory) :
-    w4e2008a5 s m 0x4e2008a5#32 =
-      ⟨.Retired, setV s 5#5 (rev64 (V s 5#5)), m⟩ := by
+@[isakit_exec] theorem rev64_4e2008a5 (s : State) (e : MemEnv) :
+    w4e2008a5 s e 0x4e2008a5#32 =
+      ⟨.Retired, setV s 5#5 (rev64 (V s 5#5)), e⟩ := by
   inst_tac w4e2008a5
 
 /-- `rev64 v6.16b, v6.16b` -/
-@[isakit_exec] theorem rev64_4e2008c6 (s : State) (m : Memory) :
-    w4e2008c6 s m 0x4e2008c6#32 =
-      ⟨.Retired, setV s 6#5 (rev64 (V s 6#5)), m⟩ := by
+@[isakit_exec] theorem rev64_4e2008c6 (s : State) (e : MemEnv) :
+    w4e2008c6 s e 0x4e2008c6#32 =
+      ⟨.Retired, setV s 6#5 (rev64 (V s 6#5)), e⟩ := by
   inst_tac w4e2008c6
 
 /-- `rev64 v7.16b, v7.16b` -/
-@[isakit_exec] theorem rev64_4e2008e7 (s : State) (m : Memory) :
-    w4e2008e7 s m 0x4e2008e7#32 =
-      ⟨.Retired, setV s 7#5 (rev64 (V s 7#5)), m⟩ := by
+@[isakit_exec] theorem rev64_4e2008e7 (s : State) (e : MemEnv) :
+    w4e2008e7 s e 0x4e2008e7#32 =
+      ⟨.Retired, setV s 7#5 (rev64 (V s 7#5)), e⟩ := by
   inst_tac w4e2008e7
 
 /-- `rev64 v4.16b, v4.16b` -/
-@[isakit_exec] theorem rev64_4e200884 (s : State) (m : Memory) :
-    w4e200884 s m 0x4e200884#32 =
-      ⟨.Retired, setV s 4#5 (rev64 (V s 4#5)), m⟩ := by
+@[isakit_exec] theorem rev64_4e200884 (s : State) (e : MemEnv) :
+    w4e200884 s e 0x4e200884#32 =
+      ⟨.Retired, setV s 4#5 (rev64 (V s 4#5)), e⟩ := by
   inst_tac w4e200884
 
 /-- `ext v25.16b, v7.16b, v7.16b, #0x8` -/
-@[isakit_exec] theorem ext_6e0740f9 (s : State) (m : Memory) :
-    w6e0740f9 s m 0x6e0740f9#32 =
-      ⟨.Retired, setV s 25#5 (swap (V s 7#5)), m⟩ := by
+@[isakit_exec] theorem ext_6e0740f9 (s : State) (e : MemEnv) :
+    w6e0740f9 s e 0x6e0740f9#32 =
+      ⟨.Retired, setV s 25#5 (swap (V s 7#5)), e⟩ := by
   inst_tac w6e0740f9
 
 /-- `ext v24.16b, v6.16b, v6.16b, #0x8` -/
-@[isakit_exec] theorem ext_6e0640d8 (s : State) (m : Memory) :
-    w6e0640d8 s m 0x6e0640d8#32 =
-      ⟨.Retired, setV s 24#5 (swap (V s 6#5)), m⟩ := by
+@[isakit_exec] theorem ext_6e0640d8 (s : State) (e : MemEnv) :
+    w6e0640d8 s e 0x6e0640d8#32 =
+      ⟨.Retired, setV s 24#5 (swap (V s 6#5)), e⟩ := by
   inst_tac w6e0640d8
 
 /-- `ext v23.16b, v5.16b, v5.16b, #0x8` -/
-@[isakit_exec] theorem ext_6e0540b7 (s : State) (m : Memory) :
-    w6e0540b7 s m 0x6e0540b7#32 =
-      ⟨.Retired, setV s 23#5 (swap (V s 5#5)), m⟩ := by
+@[isakit_exec] theorem ext_6e0540b7 (s : State) (e : MemEnv) :
+    w6e0540b7 s e 0x6e0540b7#32 =
+      ⟨.Retired, setV s 23#5 (swap (V s 5#5)), e⟩ := by
   inst_tac w6e0540b7
 
 /-- `pmull v29.1q, v20.1d, v25.1d` -/
-@[isakit_exec] theorem pmull_0ef9e29d (s : State) (m : Memory) :
-    w0ef9e29d s m 0x0ef9e29d#32 =
-      ⟨.Retired, setV s 29#5 (Isakit.clmul 128 (lo (V s 20#5)) (lo (V s 25#5))), m⟩ := by
+@[isakit_exec] theorem pmull_0ef9e29d (s : State) (e : MemEnv) :
+    w0ef9e29d s e 0x0ef9e29d#32 =
+      ⟨.Retired, setV s 29#5 (Isakit.clmul 128 (lo (V s 20#5)) (lo (V s 25#5))), e⟩ := by
   inst_tac w0ef9e29d
 
 /-- `eor v7.16b, v7.16b, v25.16b` -/
-@[isakit_exec] theorem eor_6e391ce7 (s : State) (m : Memory) :
-    w6e391ce7 s m 0x6e391ce7#32 =
-      ⟨.Retired, setV s 7#5 ((V s 7#5) ^^^ (V s 25#5)), m⟩ := by
+@[isakit_exec] theorem eor_6e391ce7 (s : State) (e : MemEnv) :
+    w6e391ce7 s e 0x6e391ce7#32 =
+      ⟨.Retired, setV s 7#5 ((V s 7#5) ^^^ (V s 25#5)), e⟩ := by
   inst_tac w6e391ce7
 
 /-- `pmull2 v31.1q, v20.2d, v25.2d` -/
-@[isakit_exec] theorem pmull2_4ef9e29f (s : State) (m : Memory) :
-    w4ef9e29f s m 0x4ef9e29f#32 =
-      ⟨.Retired, setV s 31#5 (Isakit.clmul 128 (hi (V s 20#5)) (hi (V s 25#5))), m⟩ := by
+@[isakit_exec] theorem pmull2_4ef9e29f (s : State) (e : MemEnv) :
+    w4ef9e29f s e 0x4ef9e29f#32 =
+      ⟨.Retired, setV s 31#5 (Isakit.clmul 128 (hi (V s 20#5)) (hi (V s 25#5))), e⟩ := by
   inst_tac w4ef9e29f
 
 /-- `pmull v30.1q, v21.1d, v7.1d` -/
-@[isakit_exec] theorem pmull_0ee7e2be (s : State) (m : Memory) :
-    w0ee7e2be s m 0x0ee7e2be#32 =
-      ⟨.Retired, setV s 30#5 (Isakit.clmul 128 (lo (V s 21#5)) (lo (V s 7#5))), m⟩ := by
+@[isakit_exec] theorem pmull_0ee7e2be (s : State) (e : MemEnv) :
+    w0ee7e2be s e 0x0ee7e2be#32 =
+      ⟨.Retired, setV s 30#5 (Isakit.clmul 128 (lo (V s 21#5)) (lo (V s 7#5))), e⟩ := by
   inst_tac w0ee7e2be
 
 /-- `pmull v16.1q, v22.1d, v24.1d` -/
-@[isakit_exec] theorem pmull_0ef8e2d0 (s : State) (m : Memory) :
-    w0ef8e2d0 s m 0x0ef8e2d0#32 =
-      ⟨.Retired, setV s 16#5 (Isakit.clmul 128 (lo (V s 22#5)) (lo (V s 24#5))), m⟩ := by
+@[isakit_exec] theorem pmull_0ef8e2d0 (s : State) (e : MemEnv) :
+    w0ef8e2d0 s e 0x0ef8e2d0#32 =
+      ⟨.Retired, setV s 16#5 (Isakit.clmul 128 (lo (V s 22#5)) (lo (V s 24#5))), e⟩ := by
   inst_tac w0ef8e2d0
 
 /-- `eor v6.16b, v6.16b, v24.16b` -/
-@[isakit_exec] theorem eor_6e381cc6 (s : State) (m : Memory) :
-    w6e381cc6 s m 0x6e381cc6#32 =
-      ⟨.Retired, setV s 6#5 ((V s 6#5) ^^^ (V s 24#5)), m⟩ := by
+@[isakit_exec] theorem eor_6e381cc6 (s : State) (e : MemEnv) :
+    w6e381cc6 s e 0x6e381cc6#32 =
+      ⟨.Retired, setV s 6#5 ((V s 6#5) ^^^ (V s 24#5)), e⟩ := by
   inst_tac w6e381cc6
 
 /-- `pmull2 v24.1q, v22.2d, v24.2d` -/
-@[isakit_exec] theorem pmull2_4ef8e2d8 (s : State) (m : Memory) :
-    w4ef8e2d8 s m 0x4ef8e2d8#32 =
-      ⟨.Retired, setV s 24#5 (Isakit.clmul 128 (hi (V s 22#5)) (hi (V s 24#5))), m⟩ := by
+@[isakit_exec] theorem pmull2_4ef8e2d8 (s : State) (e : MemEnv) :
+    w4ef8e2d8 s e 0x4ef8e2d8#32 =
+      ⟨.Retired, setV s 24#5 (Isakit.clmul 128 (hi (V s 22#5)) (hi (V s 24#5))), e⟩ := by
   inst_tac w4ef8e2d8
 
 /-- `pmull2 v6.1q, v21.2d, v6.2d` -/
-@[isakit_exec] theorem pmull2_4ee6e2a6 (s : State) (m : Memory) :
-    w4ee6e2a6 s m 0x4ee6e2a6#32 =
-      ⟨.Retired, setV s 6#5 (Isakit.clmul 128 (hi (V s 21#5)) (hi (V s 6#5))), m⟩ := by
+@[isakit_exec] theorem pmull2_4ee6e2a6 (s : State) (e : MemEnv) :
+    w4ee6e2a6 s e 0x4ee6e2a6#32 =
+      ⟨.Retired, setV s 6#5 (Isakit.clmul 128 (hi (V s 21#5)) (hi (V s 6#5))), e⟩ := by
   inst_tac w4ee6e2a6
 
 /-- `eor v29.16b, v29.16b, v16.16b` -/
-@[isakit_exec] theorem eor_6e301fbd (s : State) (m : Memory) :
-    w6e301fbd s m 0x6e301fbd#32 =
-      ⟨.Retired, setV s 29#5 ((V s 29#5) ^^^ (V s 16#5)), m⟩ := by
+@[isakit_exec] theorem eor_6e301fbd (s : State) (e : MemEnv) :
+    w6e301fbd s e 0x6e301fbd#32 =
+      ⟨.Retired, setV s 29#5 ((V s 29#5) ^^^ (V s 16#5)), e⟩ := by
   inst_tac w6e301fbd
 
 /-- `eor v31.16b, v31.16b, v24.16b` -/
-@[isakit_exec] theorem eor_6e381fff (s : State) (m : Memory) :
-    w6e381fff s m 0x6e381fff#32 =
-      ⟨.Retired, setV s 31#5 ((V s 31#5) ^^^ (V s 24#5)), m⟩ := by
+@[isakit_exec] theorem eor_6e381fff (s : State) (e : MemEnv) :
+    w6e381fff s e 0x6e381fff#32 =
+      ⟨.Retired, setV s 31#5 ((V s 31#5) ^^^ (V s 24#5)), e⟩ := by
   inst_tac w6e381fff
 
 /-- `eor v30.16b, v30.16b, v6.16b` -/
-@[isakit_exec] theorem eor_6e261fde (s : State) (m : Memory) :
-    w6e261fde s m 0x6e261fde#32 =
-      ⟨.Retired, setV s 30#5 ((V s 30#5) ^^^ (V s 6#5)), m⟩ := by
+@[isakit_exec] theorem eor_6e261fde (s : State) (e : MemEnv) :
+    w6e261fde s e 0x6e261fde#32 =
+      ⟨.Retired, setV s 30#5 ((V s 30#5) ^^^ (V s 6#5)), e⟩ := by
   inst_tac w6e261fde
 
 /-- `pmull v7.1q, v26.1d, v23.1d` -/
-@[isakit_exec] theorem pmull_0ef7e347 (s : State) (m : Memory) :
-    w0ef7e347 s m 0x0ef7e347#32 =
-      ⟨.Retired, setV s 7#5 (Isakit.clmul 128 (lo (V s 26#5)) (lo (V s 23#5))), m⟩ := by
+@[isakit_exec] theorem pmull_0ef7e347 (s : State) (e : MemEnv) :
+    w0ef7e347 s e 0x0ef7e347#32 =
+      ⟨.Retired, setV s 7#5 (Isakit.clmul 128 (lo (V s 26#5)) (lo (V s 23#5))), e⟩ := by
   inst_tac w0ef7e347
 
 /-- `eor v5.16b, v5.16b, v23.16b` -/
-@[isakit_exec] theorem eor_6e371ca5 (s : State) (m : Memory) :
-    w6e371ca5 s m 0x6e371ca5#32 =
-      ⟨.Retired, setV s 5#5 ((V s 5#5) ^^^ (V s 23#5)), m⟩ := by
+@[isakit_exec] theorem eor_6e371ca5 (s : State) (e : MemEnv) :
+    w6e371ca5 s e 0x6e371ca5#32 =
+      ⟨.Retired, setV s 5#5 ((V s 5#5) ^^^ (V s 23#5)), e⟩ := by
   inst_tac w6e371ca5
 
 /-- `pmull2 v23.1q, v26.2d, v23.2d` -/
-@[isakit_exec] theorem pmull2_4ef7e357 (s : State) (m : Memory) :
-    w4ef7e357 s m 0x4ef7e357#32 =
-      ⟨.Retired, setV s 23#5 (Isakit.clmul 128 (hi (V s 26#5)) (hi (V s 23#5))), m⟩ := by
+@[isakit_exec] theorem pmull2_4ef7e357 (s : State) (e : MemEnv) :
+    w4ef7e357 s e 0x4ef7e357#32 =
+      ⟨.Retired, setV s 23#5 (Isakit.clmul 128 (hi (V s 26#5)) (hi (V s 23#5))), e⟩ := by
   inst_tac w4ef7e357
 
 /-- `pmull v5.1q, v27.1d, v5.1d` -/
-@[isakit_exec] theorem pmull_0ee5e365 (s : State) (m : Memory) :
-    w0ee5e365 s m 0x0ee5e365#32 =
-      ⟨.Retired, setV s 5#5 (Isakit.clmul 128 (lo (V s 27#5)) (lo (V s 5#5))), m⟩ := by
+@[isakit_exec] theorem pmull_0ee5e365 (s : State) (e : MemEnv) :
+    w0ee5e365 s e 0x0ee5e365#32 =
+      ⟨.Retired, setV s 5#5 (Isakit.clmul 128 (lo (V s 27#5)) (lo (V s 5#5))), e⟩ := by
   inst_tac w0ee5e365
 
 /-- `eor v29.16b, v29.16b, v7.16b` -/
-@[isakit_exec] theorem eor_6e271fbd (s : State) (m : Memory) :
-    w6e271fbd s m 0x6e271fbd#32 =
-      ⟨.Retired, setV s 29#5 ((V s 29#5) ^^^ (V s 7#5)), m⟩ := by
+@[isakit_exec] theorem eor_6e271fbd (s : State) (e : MemEnv) :
+    w6e271fbd s e 0x6e271fbd#32 =
+      ⟨.Retired, setV s 29#5 ((V s 29#5) ^^^ (V s 7#5)), e⟩ := by
   inst_tac w6e271fbd
 
 /-- `eor v31.16b, v31.16b, v23.16b` -/
-@[isakit_exec] theorem eor_6e371fff (s : State) (m : Memory) :
-    w6e371fff s m 0x6e371fff#32 =
-      ⟨.Retired, setV s 31#5 ((V s 31#5) ^^^ (V s 23#5)), m⟩ := by
+@[isakit_exec] theorem eor_6e371fff (s : State) (e : MemEnv) :
+    w6e371fff s e 0x6e371fff#32 =
+      ⟨.Retired, setV s 31#5 ((V s 31#5) ^^^ (V s 23#5)), e⟩ := by
   inst_tac w6e371fff
 
 /-- `eor v30.16b, v30.16b, v5.16b` -/
-@[isakit_exec] theorem eor_6e251fde (s : State) (m : Memory) :
-    w6e251fde s m 0x6e251fde#32 =
-      ⟨.Retired, setV s 30#5 ((V s 30#5) ^^^ (V s 5#5)), m⟩ := by
+@[isakit_exec] theorem eor_6e251fde (s : State) (e : MemEnv) :
+    w6e251fde s e 0x6e251fde#32 =
+      ⟨.Retired, setV s 30#5 ((V s 30#5) ^^^ (V s 5#5)), e⟩ := by
   inst_tac w6e251fde
 
 /-- `subs x3, x3, #0x80` -/
-@[isakit_exec] theorem subs_f1020063 (s : State) (m : Memory) :
-    wf1020063 s m 0xf1020063#32 =
-      ⟨.Retired, { s with PSTATE.C := subC (s.R 3#5) 0x80#64, PSTATE.N := ((s.R 3#5) - 0x80#64).msb, PSTATE.V := subV (s.R 3#5) 0x80#64, PSTATE.Z := ((s.R 3#5) - 0x80#64 == 0#64), R := Isakit.update s.R 3#5 ((s.R 3#5) - 0x80#64) }, m⟩ := by
+@[isakit_exec] theorem subs_f1020063 (s : State) (e : MemEnv) :
+    wf1020063 s e 0xf1020063#32 =
+      ⟨.Retired, { s with PSTATE.C := subC (s.R 3#5) 0x80#64, PSTATE.N := ((s.R 3#5) - 0x80#64).msb, PSTATE.V := subV (s.R 3#5) 0x80#64, PSTATE.Z := ((s.R 3#5) - 0x80#64 == 0#64), R := Isakit.update s.R 3#5 ((s.R 3#5) - 0x80#64) }, e⟩ := by
   inst_tac wf1020063
 
 /-- `b.lo 0x5a8 <gcm_ghash_v8_4x+0x168>` -/
-@[isakit_exec] theorem b_lo_540006a3 (s : State) (m : Memory) (h : (s.PC + 0xd4#64).extractLsb' 55 9 = 0#9) :
-    w540006a3 s m 0x540006a3#32 =
-      ⟨.Retired, { s with Branchtypetaken := if !s.PSTATE.C then .BranchType_DIR else s.Branchtypetaken, PC := if !s.PSTATE.C then s.PC + 0xd4#64 else s.PC }, m⟩ := by
+@[isakit_exec] theorem b_lo_540006a3 (s : State) (e : MemEnv) (h : (s.PC + 0xd4#64).extractLsb' 55 9 = 0#9) :
+    w540006a3 s e 0x540006a3#32 =
+      ⟨.Retired, { s with Branchtypetaken := if !s.PSTATE.C then .BranchType_DIR else s.Branchtypetaken, PC := if !s.PSTATE.C then s.PC + 0xd4#64 else s.PC }, e⟩ := by
   inst_tac w540006a3
 
 /-- `b 0x4e0 <gcm_ghash_v8_4x+0xa0>` -/
-@[isakit_exec] theorem b_14000002 (s : State) (m : Memory) (h : (s.PC + 0x8#64).extractLsb' 55 9 = 0#9) :
-    w14000002 s m 0x14000002#32 =
-      ⟨.Retired, { s with Branchtypetaken := .BranchType_DIR, PC := s.PC + 0x8#64 }, m⟩ := by
+@[isakit_exec] theorem b_14000002 (s : State) (e : MemEnv) (h : (s.PC + 0x8#64).extractLsb' 55 9 = 0#9) :
+    w14000002 s e 0x14000002#32 =
+      ⟨.Retired, { s with Branchtypetaken := .BranchType_DIR, PC := s.PC + 0x8#64 }, e⟩ := by
   inst_tac w14000002
 
 /-- `eor v16.16b, v4.16b, v0.16b` -/
-@[isakit_exec] theorem eor_6e201c90 (s : State) (m : Memory) :
-    w6e201c90 s m 0x6e201c90#32 =
-      ⟨.Retired, setV s 16#5 ((V s 4#5) ^^^ (V s 0#5)), m⟩ := by
+@[isakit_exec] theorem eor_6e201c90 (s : State) (e : MemEnv) :
+    w6e201c90 s e 0x6e201c90#32 =
+      ⟨.Retired, setV s 16#5 ((V s 4#5) ^^^ (V s 0#5)), e⟩ := by
   inst_tac w6e201c90
 
 /-- `pmull v0.1q, v28.1d, v3.1d` -/
-@[isakit_exec] theorem pmull_0ee3e380 (s : State) (m : Memory) :
-    w0ee3e380 s m 0x0ee3e380#32 =
-      ⟨.Retired, setV s 0#5 (Isakit.clmul 128 (lo (V s 28#5)) (lo (V s 3#5))), m⟩ := by
+@[isakit_exec] theorem pmull_0ee3e380 (s : State) (e : MemEnv) :
+    w0ee3e380 s e 0x0ee3e380#32 =
+      ⟨.Retired, setV s 0#5 (Isakit.clmul 128 (lo (V s 28#5)) (lo (V s 3#5))), e⟩ := by
   inst_tac w0ee3e380
 
 /-- `eor v16.16b, v16.16b, v3.16b` -/
-@[isakit_exec] theorem eor_6e231e10 (s : State) (m : Memory) :
-    w6e231e10 s m 0x6e231e10#32 =
-      ⟨.Retired, setV s 16#5 ((V s 16#5) ^^^ (V s 3#5)), m⟩ := by
+@[isakit_exec] theorem eor_6e231e10 (s : State) (e : MemEnv) :
+    w6e231e10 s e 0x6e231e10#32 =
+      ⟨.Retired, setV s 16#5 ((V s 16#5) ^^^ (V s 3#5)), e⟩ := by
   inst_tac w6e231e10
 
 /-- `pmull2 v2.1q, v28.2d, v3.2d` -/
-@[isakit_exec] theorem pmull2_4ee3e382 (s : State) (m : Memory) :
-    w4ee3e382 s m 0x4ee3e382#32 =
-      ⟨.Retired, setV s 2#5 (Isakit.clmul 128 (hi (V s 28#5)) (hi (V s 3#5))), m⟩ := by
+@[isakit_exec] theorem pmull2_4ee3e382 (s : State) (e : MemEnv) :
+    w4ee3e382 s e 0x4ee3e382#32 =
+      ⟨.Retired, setV s 2#5 (Isakit.clmul 128 (hi (V s 28#5)) (hi (V s 3#5))), e⟩ := by
   inst_tac w4ee3e382
 
 /-- `pmull2 v1.1q, v27.2d, v16.2d` -/
-@[isakit_exec] theorem pmull2_4ef0e361 (s : State) (m : Memory) :
-    w4ef0e361 s m 0x4ef0e361#32 =
-      ⟨.Retired, setV s 1#5 (Isakit.clmul 128 (hi (V s 27#5)) (hi (V s 16#5))), m⟩ := by
+@[isakit_exec] theorem pmull2_4ef0e361 (s : State) (e : MemEnv) :
+    w4ef0e361 s e 0x4ef0e361#32 =
+      ⟨.Retired, setV s 1#5 (Isakit.clmul 128 (hi (V s 27#5)) (hi (V s 16#5))), e⟩ := by
   inst_tac w4ef0e361
 
 /-- `eor v0.16b, v0.16b, v29.16b` -/
-@[isakit_exec] theorem eor_6e3d1c00 (s : State) (m : Memory) :
-    w6e3d1c00 s m 0x6e3d1c00#32 =
-      ⟨.Retired, setV s 0#5 ((V s 0#5) ^^^ (V s 29#5)), m⟩ := by
+@[isakit_exec] theorem eor_6e3d1c00 (s : State) (e : MemEnv) :
+    w6e3d1c00 s e 0x6e3d1c00#32 =
+      ⟨.Retired, setV s 0#5 ((V s 0#5) ^^^ (V s 29#5)), e⟩ := by
   inst_tac w6e3d1c00
 
 /-- `eor v2.16b, v2.16b, v31.16b` -/
-@[isakit_exec] theorem eor_6e3f1c42 (s : State) (m : Memory) :
-    w6e3f1c42 s m 0x6e3f1c42#32 =
-      ⟨.Retired, setV s 2#5 ((V s 2#5) ^^^ (V s 31#5)), m⟩ := by
+@[isakit_exec] theorem eor_6e3f1c42 (s : State) (e : MemEnv) :
+    w6e3f1c42 s e 0x6e3f1c42#32 =
+      ⟨.Retired, setV s 2#5 ((V s 2#5) ^^^ (V s 31#5)), e⟩ := by
   inst_tac w6e3f1c42
 
 /-- `eor v1.16b, v1.16b, v30.16b` -/
-@[isakit_exec] theorem eor_6e3e1c21 (s : State) (m : Memory) :
-    w6e3e1c21 s m 0x6e3e1c21#32 =
-      ⟨.Retired, setV s 1#5 ((V s 1#5) ^^^ (V s 30#5)), m⟩ := by
+@[isakit_exec] theorem eor_6e3e1c21 (s : State) (e : MemEnv) :
+    w6e3e1c21 s e 0x6e3e1c21#32 =
+      ⟨.Retired, setV s 1#5 ((V s 1#5) ^^^ (V s 30#5)), e⟩ := by
   inst_tac w6e3e1c21
 
 /-- `subs x3, x3, #0x40` -/
-@[isakit_exec] theorem subs_f1010063 (s : State) (m : Memory) :
-    wf1010063 s m 0xf1010063#32 =
-      ⟨.Retired, { s with PSTATE.C := subC (s.R 3#5) 0x40#64, PSTATE.N := ((s.R 3#5) - 0x40#64).msb, PSTATE.V := subV (s.R 3#5) 0x40#64, PSTATE.Z := ((s.R 3#5) - 0x40#64 == 0#64), R := Isakit.update s.R 3#5 ((s.R 3#5) - 0x40#64) }, m⟩ := by
+@[isakit_exec] theorem subs_f1010063 (s : State) (e : MemEnv) :
+    wf1010063 s e 0xf1010063#32 =
+      ⟨.Retired, { s with PSTATE.C := subC (s.R 3#5) 0x40#64, PSTATE.N := ((s.R 3#5) - 0x40#64).msb, PSTATE.V := subV (s.R 3#5) 0x40#64, PSTATE.Z := ((s.R 3#5) - 0x40#64 == 0#64), R := Isakit.update s.R 3#5 ((s.R 3#5) - 0x40#64) }, e⟩ := by
   inst_tac wf1010063
 
 /-- `b.hs 0x4e0 <gcm_ghash_v8_4x+0xa0>` -/
-@[isakit_exec] theorem b_hs_54fff9e2 (s : State) (m : Memory) (h : (s.PC + 0xffffffffffffff3c#64).extractLsb' 55 9 = 0#9) :
-    w54fff9e2 s m 0x54fff9e2#32 =
-      ⟨.Retired, { s with Branchtypetaken := if s.PSTATE.C then .BranchType_DIR else s.Branchtypetaken, PC := if s.PSTATE.C then s.PC + 0xffffffffffffff3c#64 else s.PC }, m⟩ := by
+@[isakit_exec] theorem b_hs_54fff9e2 (s : State) (e : MemEnv) (h : (s.PC + 0xffffffffffffff3c#64).extractLsb' 55 9 = 0#9) :
+    w54fff9e2 s e 0x54fff9e2#32 =
+      ⟨.Retired, { s with Branchtypetaken := if s.PSTATE.C then .BranchType_DIR else s.Branchtypetaken, PC := if s.PSTATE.C then s.PC + 0xffffffffffffff3c#64 else s.PC }, e⟩ := by
   inst_tac w54fff9e2
 
 /-- `adds x3, x3, #0x40` -/
-@[isakit_exec] theorem adds_b1010063 (s : State) (m : Memory) :
-    wb1010063 s m 0xb1010063#32 =
-      ⟨.Retired, { s with PSTATE.C := addC (s.R 3#5) 0x40#64, PSTATE.N := ((s.R 3#5) + 0x40#64).msb, PSTATE.V := addV (s.R 3#5) 0x40#64, PSTATE.Z := ((s.R 3#5) + 0x40#64 == 0#64), R := Isakit.update s.R 3#5 ((s.R 3#5) + 0x40#64) }, m⟩ := by
+@[isakit_exec] theorem adds_b1010063 (s : State) (e : MemEnv) :
+    wb1010063 s e 0xb1010063#32 =
+      ⟨.Retired, { s with PSTATE.C := addC (s.R 3#5) 0x40#64, PSTATE.N := ((s.R 3#5) + 0x40#64).msb, PSTATE.V := addV (s.R 3#5) 0x40#64, PSTATE.Z := ((s.R 3#5) + 0x40#64 == 0#64), R := Isakit.update s.R 3#5 ((s.R 3#5) + 0x40#64) }, e⟩ := by
   inst_tac wb1010063
 
 /-- `b.eq 0x754 <gcm_ghash_v8_4x+0x314>` -/
-@[isakit_exec] theorem b_eq_54000c20 (s : State) (m : Memory) (h : (s.PC + 0x184#64).extractLsb' 55 9 = 0#9) :
-    w54000c20 s m 0x54000c20#32 =
-      ⟨.Retired, { s with Branchtypetaken := if s.PSTATE.Z then .BranchType_DIR else s.Branchtypetaken, PC := if s.PSTATE.Z then s.PC + 0x184#64 else s.PC }, m⟩ := by
+@[isakit_exec] theorem b_eq_54000c20 (s : State) (e : MemEnv) (h : (s.PC + 0x184#64).extractLsb' 55 9 = 0#9) :
+    w54000c20 s e 0x54000c20#32 =
+      ⟨.Retired, { s with Branchtypetaken := if s.PSTATE.Z then .BranchType_DIR else s.Branchtypetaken, PC := if s.PSTATE.Z then s.PC + 0x184#64 else s.PC }, e⟩ := by
   inst_tac w54000c20
 
 /-- `cmp x3, #0x20` -/
-@[isakit_exec] theorem cmp_f100807f (s : State) (m : Memory) :
-    wf100807f s m 0xf100807f#32 =
-      ⟨.Retired, { s with PSTATE.C := subC (s.R 3#5) 0x20#64, PSTATE.N := ((s.R 3#5) - 0x20#64).msb, PSTATE.V := subV (s.R 3#5) 0x20#64, PSTATE.Z := ((s.R 3#5) - 0x20#64 == 0#64) }, m⟩ := by
+@[isakit_exec] theorem cmp_f100807f (s : State) (e : MemEnv) :
+    wf100807f s e 0xf100807f#32 =
+      ⟨.Retired, { s with PSTATE.C := subC (s.R 3#5) 0x20#64, PSTATE.N := ((s.R 3#5) - 0x20#64).msb, PSTATE.V := subV (s.R 3#5) 0x20#64, PSTATE.Z := ((s.R 3#5) - 0x20#64 == 0#64) }, e⟩ := by
   inst_tac wf100807f
 
 /-- `b.lo 0x700 <gcm_ghash_v8_4x+0x2c0>` -/
-@[isakit_exec] theorem b_lo_54000943 (s : State) (m : Memory) (h : (s.PC + 0x128#64).extractLsb' 55 9 = 0#9) :
-    w54000943 s m 0x54000943#32 =
-      ⟨.Retired, { s with Branchtypetaken := if !s.PSTATE.C then .BranchType_DIR else s.Branchtypetaken, PC := if !s.PSTATE.C then s.PC + 0x128#64 else s.PC }, m⟩ := by
+@[isakit_exec] theorem b_lo_54000943 (s : State) (e : MemEnv) (h : (s.PC + 0x128#64).extractLsb' 55 9 = 0#9) :
+    w54000943 s e 0x54000943#32 =
+      ⟨.Retired, { s with Branchtypetaken := if !s.PSTATE.C then .BranchType_DIR else s.Branchtypetaken, PC := if !s.PSTATE.C then s.PC + 0x128#64 else s.PC }, e⟩ := by
   inst_tac w54000943
 
 /-- `b.eq 0x680 <gcm_ghash_v8_4x+0x240>` -/
-@[isakit_exec] theorem b_eq_54000520 (s : State) (m : Memory) (h : (s.PC + 0xa4#64).extractLsb' 55 9 = 0#9) :
-    w54000520 s m 0x54000520#32 =
-      ⟨.Retired, { s with Branchtypetaken := if s.PSTATE.Z then .BranchType_DIR else s.Branchtypetaken, PC := if s.PSTATE.Z then s.PC + 0xa4#64 else s.PC }, m⟩ := by
+@[isakit_exec] theorem b_eq_54000520 (s : State) (e : MemEnv) (h : (s.PC + 0xa4#64).extractLsb' 55 9 = 0#9) :
+    w54000520 s e 0x54000520#32 =
+      ⟨.Retired, { s with Branchtypetaken := if s.PSTATE.Z then .BranchType_DIR else s.Branchtypetaken, PC := if s.PSTATE.Z then s.PC + 0xa4#64 else s.PC }, e⟩ := by
   inst_tac w54000520
 
 /-- `ld1 { v4.2d, v5.2d, v6.2d }, [x2]` -/
-@[isakit_exec] theorem ld1_4c406c44 (s : State) (m : Memory) :
-    w4c406c44 s m 0x4c406c44#32 =
-      ⟨.Retired, setV (setV (setV s 4#5 (m.read (s.R 2#5) 128)) 5#5 (m.read (s.R 2#5 + 16#64) 128)) 6#5 (m.read (s.R 2#5 + 32#64) 128), m⟩ := by
+@[isakit_exec] theorem ld1_4c406c44 (s : State) (e : MemEnv) :
+    w4c406c44 s e 0x4c406c44#32 =
+      ⟨.Retired, setV (setV (setV s 4#5 (e.mem.read (s.R 2#5) 128)) 5#5 (e.mem.read (s.R 2#5 + 16#64) 128)) 6#5 (e.mem.read (s.R 2#5 + 32#64) 128), ((((((e).loaded (s.R 2#5) 64).loaded (s.R 2#5 + 8#64) 64).loaded (s.R 2#5 + 16#64) 64).loaded (s.R 2#5 + 24#64) 64).loaded (s.R 2#5 + 32#64) 64).loaded (s.R 2#5 + 40#64) 64⟩ := by
   inst_tac w4c406c44
 
 /-- `pmull v29.1q, v20.1d, v24.1d` -/
-@[isakit_exec] theorem pmull_0ef8e29d (s : State) (m : Memory) :
-    w0ef8e29d s m 0x0ef8e29d#32 =
-      ⟨.Retired, setV s 29#5 (Isakit.clmul 128 (lo (V s 20#5)) (lo (V s 24#5))), m⟩ := by
+@[isakit_exec] theorem pmull_0ef8e29d (s : State) (e : MemEnv) :
+    w0ef8e29d s e 0x0ef8e29d#32 =
+      ⟨.Retired, setV s 29#5 (Isakit.clmul 128 (lo (V s 20#5)) (lo (V s 24#5))), e⟩ := by
   inst_tac w0ef8e29d
 
 /-- `pmull2 v31.1q, v20.2d, v24.2d` -/
-@[isakit_exec] theorem pmull2_4ef8e29f (s : State) (m : Memory) :
-    w4ef8e29f s m 0x4ef8e29f#32 =
-      ⟨.Retired, setV s 31#5 (Isakit.clmul 128 (hi (V s 20#5)) (hi (V s 24#5))), m⟩ := by
+@[isakit_exec] theorem pmull2_4ef8e29f (s : State) (e : MemEnv) :
+    w4ef8e29f s e 0x4ef8e29f#32 =
+      ⟨.Retired, setV s 31#5 (Isakit.clmul 128 (hi (V s 20#5)) (hi (V s 24#5))), e⟩ := by
   inst_tac w4ef8e29f
 
 /-- `pmull v30.1q, v21.1d, v6.1d` -/
-@[isakit_exec] theorem pmull_0ee6e2be (s : State) (m : Memory) :
-    w0ee6e2be s m 0x0ee6e2be#32 =
-      ⟨.Retired, setV s 30#5 (Isakit.clmul 128 (lo (V s 21#5)) (lo (V s 6#5))), m⟩ := by
+@[isakit_exec] theorem pmull_0ee6e2be (s : State) (e : MemEnv) :
+    w0ee6e2be s e 0x0ee6e2be#32 =
+      ⟨.Retired, setV s 30#5 (Isakit.clmul 128 (lo (V s 21#5)) (lo (V s 6#5))), e⟩ := by
   inst_tac w0ee6e2be
 
 /-- `pmull v7.1q, v22.1d, v23.1d` -/
-@[isakit_exec] theorem pmull_0ef7e2c7 (s : State) (m : Memory) :
-    w0ef7e2c7 s m 0x0ef7e2c7#32 =
-      ⟨.Retired, setV s 7#5 (Isakit.clmul 128 (lo (V s 22#5)) (lo (V s 23#5))), m⟩ := by
+@[isakit_exec] theorem pmull_0ef7e2c7 (s : State) (e : MemEnv) :
+    w0ef7e2c7 s e 0x0ef7e2c7#32 =
+      ⟨.Retired, setV s 7#5 (Isakit.clmul 128 (lo (V s 22#5)) (lo (V s 23#5))), e⟩ := by
   inst_tac w0ef7e2c7
 
 /-- `pmull2 v23.1q, v22.2d, v23.2d` -/
-@[isakit_exec] theorem pmull2_4ef7e2d7 (s : State) (m : Memory) :
-    w4ef7e2d7 s m 0x4ef7e2d7#32 =
-      ⟨.Retired, setV s 23#5 (Isakit.clmul 128 (hi (V s 22#5)) (hi (V s 23#5))), m⟩ := by
+@[isakit_exec] theorem pmull2_4ef7e2d7 (s : State) (e : MemEnv) :
+    w4ef7e2d7 s e 0x4ef7e2d7#32 =
+      ⟨.Retired, setV s 23#5 (Isakit.clmul 128 (hi (V s 22#5)) (hi (V s 23#5))), e⟩ := by
   inst_tac w4ef7e2d7
 
 /-- `pmull2 v5.1q, v21.2d, v5.2d` -/
-@[isakit_exec] theorem pmull2_4ee5e2a5 (s : State) (m : Memory) :
-    w4ee5e2a5 s m 0x4ee5e2a5#32 =
-      ⟨.Retired, setV s 5#5 (Isakit.clmul 128 (hi (V s 21#5)) (hi (V s 5#5))), m⟩ := by
+@[isakit_exec] theorem pmull2_4ee5e2a5 (s : State) (e : MemEnv) :
+    w4ee5e2a5 s e 0x4ee5e2a5#32 =
+      ⟨.Retired, setV s 5#5 (Isakit.clmul 128 (hi (V s 21#5)) (hi (V s 5#5))), e⟩ := by
   inst_tac w4ee5e2a5
 
 /-- `pmull v0.1q, v26.1d, v3.1d` -/
-@[isakit_exec] theorem pmull_0ee3e340 (s : State) (m : Memory) :
-    w0ee3e340 s m 0x0ee3e340#32 =
-      ⟨.Retired, setV s 0#5 (Isakit.clmul 128 (lo (V s 26#5)) (lo (V s 3#5))), m⟩ := by
+@[isakit_exec] theorem pmull_0ee3e340 (s : State) (e : MemEnv) :
+    w0ee3e340 s e 0x0ee3e340#32 =
+      ⟨.Retired, setV s 0#5 (Isakit.clmul 128 (lo (V s 26#5)) (lo (V s 3#5))), e⟩ := by
   inst_tac w0ee3e340
 
 /-- `pmull2 v2.1q, v26.2d, v3.2d` -/
-@[isakit_exec] theorem pmull2_4ee3e342 (s : State) (m : Memory) :
-    w4ee3e342 s m 0x4ee3e342#32 =
-      ⟨.Retired, setV s 2#5 (Isakit.clmul 128 (hi (V s 26#5)) (hi (V s 3#5))), m⟩ := by
+@[isakit_exec] theorem pmull2_4ee3e342 (s : State) (e : MemEnv) :
+    w4ee3e342 s e 0x4ee3e342#32 =
+      ⟨.Retired, setV s 2#5 (Isakit.clmul 128 (hi (V s 26#5)) (hi (V s 3#5))), e⟩ := by
   inst_tac w4ee3e342
 
 /-- `pmull v1.1q, v27.1d, v16.1d` -/
-@[isakit_exec] theorem pmull_0ef0e361 (s : State) (m : Memory) :
-    w0ef0e361 s m 0x0ef0e361#32 =
-      ⟨.Retired, setV s 1#5 (Isakit.clmul 128 (lo (V s 27#5)) (lo (V s 16#5))), m⟩ := by
+@[isakit_exec] theorem pmull_0ef0e361 (s : State) (e : MemEnv) :
+    w0ef0e361 s e 0x0ef0e361#32 =
+      ⟨.Retired, setV s 1#5 (Isakit.clmul 128 (lo (V s 27#5)) (lo (V s 16#5))), e⟩ := by
   inst_tac w0ef0e361
 
 /-- `b 0x754 <gcm_ghash_v8_4x+0x314>` -/
-@[isakit_exec] theorem b_14000036 (s : State) (m : Memory) (h : (s.PC + 0xd8#64).extractLsb' 55 9 = 0#9) :
-    w14000036 s m 0x14000036#32 =
-      ⟨.Retired, { s with Branchtypetaken := .BranchType_DIR, PC := s.PC + 0xd8#64 }, m⟩ := by
+@[isakit_exec] theorem b_14000036 (s : State) (e : MemEnv) (h : (s.PC + 0xd8#64).extractLsb' 55 9 = 0#9) :
+    w14000036 s e 0x14000036#32 =
+      ⟨.Retired, { s with Branchtypetaken := .BranchType_DIR, PC := s.PC + 0xd8#64 }, e⟩ := by
   inst_tac w14000036
 
 /-- `ld1 { v4.2d, v5.2d }, [x2]` -/
-@[isakit_exec] theorem ld1_4c40ac44 (s : State) (m : Memory) :
-    w4c40ac44 s m 0x4c40ac44#32 =
-      ⟨.Retired, setV (setV s 4#5 (m.read (s.R 2#5) 128)) 5#5 (m.read (s.R 2#5 + 16#64) 128), m⟩ := by
+@[isakit_exec] theorem ld1_4c40ac44 (s : State) (e : MemEnv) :
+    w4c40ac44 s e 0x4c40ac44#32 =
+      ⟨.Retired, setV (setV s 4#5 (e.mem.read (s.R 2#5) 128)) 5#5 (e.mem.read (s.R 2#5 + 16#64) 128), ((((e).loaded (s.R 2#5) 64).loaded (s.R 2#5 + 8#64) 64).loaded (s.R 2#5 + 16#64) 64).loaded (s.R 2#5 + 24#64) 64⟩ := by
   inst_tac w4c40ac44
 
 /-- `pmull v29.1q, v20.1d, v23.1d` -/
-@[isakit_exec] theorem pmull_0ef7e29d (s : State) (m : Memory) :
-    w0ef7e29d s m 0x0ef7e29d#32 =
-      ⟨.Retired, setV s 29#5 (Isakit.clmul 128 (lo (V s 20#5)) (lo (V s 23#5))), m⟩ := by
+@[isakit_exec] theorem pmull_0ef7e29d (s : State) (e : MemEnv) :
+    w0ef7e29d s e 0x0ef7e29d#32 =
+      ⟨.Retired, setV s 29#5 (Isakit.clmul 128 (lo (V s 20#5)) (lo (V s 23#5))), e⟩ := by
   inst_tac w0ef7e29d
 
 /-- `pmull2 v31.1q, v20.2d, v23.2d` -/
-@[isakit_exec] theorem pmull2_4ef7e29f (s : State) (m : Memory) :
-    w4ef7e29f s m 0x4ef7e29f#32 =
-      ⟨.Retired, setV s 31#5 (Isakit.clmul 128 (hi (V s 20#5)) (hi (V s 23#5))), m⟩ := by
+@[isakit_exec] theorem pmull2_4ef7e29f (s : State) (e : MemEnv) :
+    w4ef7e29f s e 0x4ef7e29f#32 =
+      ⟨.Retired, setV s 31#5 (Isakit.clmul 128 (hi (V s 20#5)) (hi (V s 23#5))), e⟩ := by
   inst_tac w4ef7e29f
 
 /-- `pmull v30.1q, v21.1d, v5.1d` -/
-@[isakit_exec] theorem pmull_0ee5e2be (s : State) (m : Memory) :
-    w0ee5e2be s m 0x0ee5e2be#32 =
-      ⟨.Retired, setV s 30#5 (Isakit.clmul 128 (lo (V s 21#5)) (lo (V s 5#5))), m⟩ := by
+@[isakit_exec] theorem pmull_0ee5e2be (s : State) (e : MemEnv) :
+    w0ee5e2be s e 0x0ee5e2be#32 =
+      ⟨.Retired, setV s 30#5 (Isakit.clmul 128 (lo (V s 21#5)) (lo (V s 5#5))), e⟩ := by
   inst_tac w0ee5e2be
 
 /-- `pmull2 v1.1q, v21.2d, v16.2d` -/
-@[isakit_exec] theorem pmull2_4ef0e2a1 (s : State) (m : Memory) :
-    w4ef0e2a1 s m 0x4ef0e2a1#32 =
-      ⟨.Retired, setV s 1#5 (Isakit.clmul 128 (hi (V s 21#5)) (hi (V s 16#5))), m⟩ := by
+@[isakit_exec] theorem pmull2_4ef0e2a1 (s : State) (e : MemEnv) :
+    w4ef0e2a1 s e 0x4ef0e2a1#32 =
+      ⟨.Retired, setV s 1#5 (Isakit.clmul 128 (hi (V s 21#5)) (hi (V s 16#5))), e⟩ := by
   inst_tac w4ef0e2a1
 
 /-- `b 0x754 <gcm_ghash_v8_4x+0x314>` -/
-@[isakit_exec] theorem b_14000017 (s : State) (m : Memory) (h : (s.PC + 0x5c#64).extractLsb' 55 9 = 0#9) :
-    w14000017 s m 0x14000017#32 =
-      ⟨.Retired, { s with Branchtypetaken := .BranchType_DIR, PC := s.PC + 0x5c#64 }, m⟩ := by
+@[isakit_exec] theorem b_14000017 (s : State) (e : MemEnv) (h : (s.PC + 0x5c#64).extractLsb' 55 9 = 0#9) :
+    w14000017 s e 0x14000017#32 =
+      ⟨.Retired, { s with Branchtypetaken := .BranchType_DIR, PC := s.PC + 0x5c#64 }, e⟩ := by
   inst_tac w14000017
 
 /-- `ld1 { v4.2d }, [x2]` -/
-@[isakit_exec] theorem ld1_4c407c44 (s : State) (m : Memory) :
-    w4c407c44 s m 0x4c407c44#32 =
-      ⟨.Retired, setV s 4#5 (m.read (s.R 2#5) 128), m⟩ := by
+@[isakit_exec] theorem ld1_4c407c44 (s : State) (e : MemEnv) :
+    w4c407c44 s e 0x4c407c44#32 =
+      ⟨.Retired, setV s 4#5 (e.mem.read (s.R 2#5) 128), ((e).loaded (s.R 2#5) 64).loaded (s.R 2#5 + 8#64) 64⟩ := by
   inst_tac w4c407c44
 
 /-- `pmull v1.1q, v21.1d, v16.1d` -/
-@[isakit_exec] theorem pmull_0ef0e2a1 (s : State) (m : Memory) :
-    w0ef0e2a1 s m 0x0ef0e2a1#32 =
-      ⟨.Retired, setV s 1#5 (Isakit.clmul 128 (lo (V s 21#5)) (lo (V s 16#5))), m⟩ := by
+@[isakit_exec] theorem pmull_0ef0e2a1 (s : State) (e : MemEnv) :
+    w0ef0e2a1 s e 0x0ef0e2a1#32 =
+      ⟨.Retired, setV s 1#5 (Isakit.clmul 128 (lo (V s 21#5)) (lo (V s 16#5))), e⟩ := by
   inst_tac w0ef0e2a1
 
 end AwsLc.GcmGhashV8

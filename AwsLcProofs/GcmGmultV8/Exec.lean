@@ -59,23 +59,27 @@ macro "exec_simp" : tactic => `(tactic| (
     low128_append])
   )
 
-theorem run_eq (base : BitVec 64) (s : State) (m : Memory) (h_pc : s.PC = base)
-    (h_lr : (s.R 30#5).extractLsb' 55 9 = 0#9) :
-    let r := run base program.length s m
+theorem run_eq (base : BitVec 64) (s : State) (e : MemEnv) (h_pc : s.PC = base)
+    (h_lr : (s.R 30#5).extractLsb' 55 9 = 0#9) (h_safe : e.safe)
+    (h_block : Covers e.readable (s.R 0#5) 16)
+    (h_table : Covers e.readable (s.R 1#5) 32)
+    (h_write : Covers e.writable (s.R 0#5) 16) :
+    let r := run base program.length s e
     r.outcome = .Retired ∧ r.state.PC = s.R 30#5 ∧ r.state.R = s.R ∧
-    r.env.read (s.R 0#5) 128 =
-      impl (m.read (s.R 0#5) 128) (m.read (s.R 1#5) 128)
-        (m.read (s.R 1#5 + 16#64) 128) ∧
-    (∀ a, 16#64 ≤ a - s.R 0#5 → r.env a = m a) ∧
+    r.env.mem.read (s.R 0#5) 128 =
+      impl (e.mem.read (s.R 0#5) 128) (e.mem.read (s.R 1#5) 128)
+        (e.mem.read (s.R 1#5 + 16#64) 128) ∧
+    (∀ a, 16#64 ≤ a - s.R 0#5 → r.env.mem a = e.mem a) ∧ r.env.safe ∧
     ∀ i, i ∉ [0#5, 1#5, 2#5, 3#5, 17#5, 18#5, 19#5, 20#5, 21#5] →
       r.state.Z i = s.Z i := by
   subst h_pc
   exec_simp
-  simp only [ret, h_lr, reduceCtorEq, reduceIte, read_write_pair,
+  simp only [isakit_exec, ret, h_lr, read_write_pair,
     hi_append_lo, true_and]
-  refine ⟨rfl, fun a h => ?_, fun i hi => ?_⟩
+  refine ⟨rfl, fun a h => ?_, ?_, fun i hi => ?_⟩
   · rw [Memory.write_apply_of_le (by bv_omega),
       Memory.write_apply_of_le (by bv_omega)]
+  · safe_tac [h_block, h_table, h_write]
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hi
   simp [hi]
 

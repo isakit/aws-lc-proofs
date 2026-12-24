@@ -123,21 +123,23 @@ set_option maxRecDepth 100000 in
 nine bits are clear, `gcm_init_v8` returns with `x0` advanced by 144 and the
 values for the quadword at `x1` in the twelve quadwords at `x0`. It writes no
 other memory, no other general-purpose register, and no vector register from V8
-to V15. -/
-theorem run_eq (base : BitVec 64) (s : State) (m : Memory) (h_pc : s.PC = base)
-    (h_lr : (s.R 30#5).extractLsb' 55 9 = 0#9) :
-    let r := run base program.length s m
+to V15, and accesses only those quadwords. -/
+theorem run_eq (base : BitVec 64) (s : State) (e : MemEnv) (h_pc : s.PC = base)
+    (h_lr : (s.R 30#5).extractLsb' 55 9 = 0#9) (h_safe : e.safe)
+    (h_key : Covers e.readable (s.R 1#5) 16)
+    (h_table : Covers e.writable (s.R 0#5) 192) :
+    let r := run base program.length s e
     r.outcome = .Retired ∧ r.state.PC = s.R 30#5 ∧
     r.state.R = Isakit.update s.R 0#5 (s.R 0#5 + 144#64) ∧
-    readTable r.env (s.R 0#5) 12 = values (m.read (s.R 1#5) 128) ∧
-    (∀ a, 192 ≤ (a - s.R 0#5).toNat → r.env a = m a) ∧
+    readTable r.env.mem (s.R 0#5) 12 = values (e.mem.read (s.R 1#5) 128) ∧
+    (∀ a, 192 ≤ (a - s.R 0#5).toNat → r.env.mem a = e.mem a) ∧ r.env.safe ∧
     ∀ i ∈ [8#5, 9#5, 10#5, 11#5, 12#5, 13#5, 14#5, 15#5],
       r.state.Z i = s.Z i := by
   subst h_pc
   simp only [run, stepi, stepAdvance, isakit_exec, setV, V, low128_append, h_lr,
     List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, and_true,
     true_and]
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · simp only [update_update_same]
   · simp only [readTable, read_128, BitVec.add_assoc, BitVec.reduceAdd]
     simp (disch := decide) only [read_write_add_add, read_write_add_self,
@@ -146,5 +148,6 @@ theorem run_eq (base : BitVec 64) (s : State) (m : Memory) (h_pc : s.PC = base)
   · intro a h
     simp (disch := first | decide | assumption) only [write_apply_add,
       write_apply_self]
+  · safe_tac [h_key, h_table]
 
 end AwsLc.GcmInitV8

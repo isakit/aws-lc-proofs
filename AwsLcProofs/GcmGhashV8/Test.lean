@@ -37,11 +37,11 @@ def memory : Memory :=
   let m := writeTable (fun _ => 0#8) 0x2000#64 (htable H)
   writeTable m 0x3000#64 [bswap C, bswap L]
 
-def result : Result Memory := run base (steps 2) (state 32#64) memory
+def result : Result MemEnv := run base (steps 2) (state 32#64) (.ofMemory memory)
 
 #guard result.outcome == .Retired
 #guard result.state.PC == lr
-#guard bswap (result.env.read 0x1000#64 128) == 0xf38cbb1ad69223dcc3457ae5b6b0f885#128
+#guard bswap (result.env.mem.read 0x1000#64 128) == 0xf38cbb1ad69223dcc3457ae5b6b0f885#128
 
 /-- The table, and other values in the rest of memory. -/
 def memory' : Memory :=
@@ -49,9 +49,10 @@ def memory' : Memory :=
     (htable H)
 
 def check (n : Nat) : Bool :=
-  let r := run base (steps n) (state (BitVec.ofNat 64 (16 * n))) memory'
+  let r := run base (steps n) (state (BitVec.ofNat 64 (16 * n)))
+    (MemEnv.ofMemory memory')
   r.outcome == .Retired && r.state.PC == lr &&
-    bswap (r.env.read 0x1000#64 128) ==
+    bswap (r.env.mem.read 0x1000#64 128) ==
       ghash H (bswap (memory'.read 0x1000#64 128)) (blocks memory' 0x3000#64 n)
 
 #guard (List.range 12).all (fun i => check (i + 1))

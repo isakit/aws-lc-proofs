@@ -48,4 +48,15 @@ theorem write_pair_apply (m : Memory) (a b x y : BitVec 64) (h : 16#64 ≤ b - a
     (m.write a 64 x).write (a + 8#64) 64 y b = m b := by
   rw [Memory.write_apply_of_le (by bv_omega), Memory.write_apply_of_le (by bv_omega)]
 
+/-- Proves that a program may access a range of bytes, from hypotheses that it
+may access ranges holding it. -/
+macro "covers_tac" "[" hs:term,* "]" : tactic => `(tactic| first
+  | assumption
+  $[| (refine Covers.part $hs ?_; bv_omega)]*)
+
+/-- Proves that accesses are safe from the ranges that the program may access. -/
+macro "safe_tac" "[" hs:term,* "]" : tactic => `(tactic| (
+  repeat' apply And.intro
+  all_goals covers_tac [$hs,*]))
+
 end AwsLc

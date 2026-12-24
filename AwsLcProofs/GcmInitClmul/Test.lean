@@ -27,11 +27,11 @@ def state : State :=
     GPR := Isakit.update (Isakit.update (Isakit.update (fun _ => 0#64)
       7#5 0x2000#64) 6#5 0x1000#64) 4#5 0x3000#64 }
 
-def result : Result Memory := run base program.length state memory
+def result : Result MemEnv := run base program.length state (.ofMemory memory)
 
 #guard result.outcome == .Retired
 #guard result.state.RIP == ret
 #guard result.state.GPR 4#5 == 0x3008#64
-#guard readTable result.env 0x2000#64 6 == clmulTable H
+#guard readTable result.env.mem 0x2000#64 6 == clmulTable H
 
 end AwsLc.GcmInitClmul.Test

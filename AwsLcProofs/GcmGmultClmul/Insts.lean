@@ -67,26 +67,32 @@ theorem X_setX_other (s : State) {i j : BitVec 5} (v : BitVec 128) (h : j ≠ i)
   simp only [X, setX, Isakit.update_other _ _ h]
 
 @[isakit_exec] theorem X_next (s : State) (w : BitVec 120) (n : BitVec 64)
-    (i : BitVec 5) : X (next s w n) i = X s i := rfl
+    (i : BitVec 5) : X (next s w n) i = X s i := by
+  simp only [X, next]
 
 @[isakit_exec] theorem GPR_setX (s : State) (i : BitVec 5) (v : BitVec 128) :
-    (setX s i v).GPR = s.GPR := rfl
+    (setX s i v).GPR = s.GPR := by
+  simp only [setX]
 
 @[isakit_exec] theorem GPR_next (s : State) (w : BitVec 120) (n : BitVec 64) :
-    (next s w n).GPR = s.GPR := rfl
+    (next s w n).GPR = s.GPR := by
+  simp only [next]
 
 @[isakit_exec] theorem RIP_setX (s : State) (i : BitVec 5) (v : BitVec 128) :
-    (setX s i v).RIP = s.RIP := rfl
+    (setX s i v).RIP = s.RIP := by
+  simp only [setX]
 
 @[isakit_exec] theorem RIP_next (s : State) (w : BitVec 120) (n : BitVec 64) :
-    (next s w n).RIP = s.RIP + n := rfl
+    (next s w n).RIP = s.RIP + n := by
+  simp only [next]
 
 theorem ZMM_setX_other (s : State) {i j : BitVec 5} (v : BitVec 128) (h : j ≠ i) :
     (setX s i v).ZMM j = s.ZMM j := by
   simp only [setX, Isakit.update_other _ _ h]
 
 theorem ZMM_next (s : State) (w : BitVec 120) (n : BitVec 64) :
-    (next s w n).ZMM = s.ZMM := rfl
+    (next s w n).ZMM = s.ZMM := by
+  simp only [next]
 
 theorem upper_setX (s : State) (i j : BitVec 5) (v : BitVec 128) :
     ((setX s i v).ZMM j).extractLsb' 128 384 = (s.ZMM j).extractLsb' 128 384 := by
@@ -97,10 +103,12 @@ theorem upper_setX (s : State) (i j : BitVec 5) (v : BitVec 128) :
   · rw [ZMM_setX_other s v h]
 
 theorem RFLAGS_setX (s : State) (i : BitVec 5) (v : BitVec 128) :
-    (setX s i v).RFLAGS = s.RFLAGS := rfl
+    (setX s i v).RFLAGS = s.RFLAGS := by
+  simp only [setX]
 
 theorem RFLAGS_next (s : State) (w : BitVec 120) (n : BitVec 64) :
-    (next s w n).RFLAGS = s.RFLAGS &&& ~~~0x10000#64 := rfl
+    (next s w n).RFLAGS = s.RFLAGS &&& ~~~0x10000#64 := by
+  simp only [next]
 
 theorem resume_clear (f : BitVec 64) :
     f.extractLsb' 17 47 ++ 0#1 ++ f.extractLsb' 0 16 = f &&& ~~~0x10000#64 := by
@@ -158,218 +166,218 @@ macro "clmul_tac" root:ident part:ident h:ident : tactic => `(tactic| (
   exact ite_congr_then (by bv_decide)))
 
 /-- `endbr64` -/
-@[isakit_exec] theorem endbr64_f30f1efa (s : State) (m : Memory) (h : Running s) :
-    xf30f1efa s m 0xfa1e0ff3#120 =
-      ⟨.Retired, (next s 0xfa1e0ff3#120 4#64), m, default⟩ := by
+@[isakit_exec] theorem endbr64_f30f1efa (s : State) (e : MemEnv) (h : Running s) :
+    xf30f1efa s e 0xfa1e0ff3#120 =
+      ⟨.Retired, (next s 0xfa1e0ff3#120 4#64), e, default⟩ := by
   inst_tac xf30f1efa h [true_and]
 
 /-- `movdqu xmm0, xmmword ptr [rdi]` -/
-@[isakit_exec] theorem movdqu_f30f6f07 (s : State) (m : Memory) (h : Running s)
+@[isakit_exec] theorem movdqu_f30f6f07 (s : State) (e : MemEnv) (h : Running s)
     (hu : User (s.GPR 7#5) 16) :
-    xf30f6f07 s m 0x76f0ff3#120 =
-      ⟨.Retired, setX (next s 0x76f0ff3#120 4#64) 0#5 (m.read (s.GPR 7#5) 128), m, default⟩ := by
+    xf30f6f07 s e 0x76f0ff3#120 =
+      ⟨.Retired, setX (next s 0x76f0ff3#120 4#64) 0#5 (e.mem.read (s.GPR 7#5) 128), (e.loaded (s.GPR 7#5) 128), default⟩ := by
   have hl := hu.canonical 15#64 (by decide)
   try simp only [isakit_exec] at hl
   inst_tac xf30f6f07 h [(hu.first (by decide)).1, (hu.first (by decide)).2, hl.1, hl.2]
 
 /-- `movdqa xmm5, xmmword ptr [rip - 0x1390]` -/
-@[isakit_exec] theorem movdqa_660f6f2d70ecffff (s : State) (m : Memory) (h : Running s)
+@[isakit_exec] theorem movdqa_660f6f2d70ecffff (s : State) (e : MemEnv) (h : Running s)
     (hu : User (s.RIP - 0x1388#64) 16)
     (ha : (s.RIP - 0x1388#64).extractLsb' 0 4 = 0#4) :
-    x660f6f2d70ecffff s m 0xffffec702d6f0f66#120 =
-      ⟨.Retired, setX (next s 0xffffec702d6f0f66#120 8#64) 5#5 (m.read (s.RIP - 0x1388#64) 128), m, default⟩ := by
+    x660f6f2d70ecffff s e 0xffffec702d6f0f66#120 =
+      ⟨.Retired, setX (next s 0xffffec702d6f0f66#120 8#64) 5#5 (e.mem.read (s.RIP - 0x1388#64) 128), (e.loaded (s.RIP - 0x1388#64) 128), default⟩ := by
   have hl := hu.canonical 15#64 (by decide)
   try simp only [isakit_exec] at hl
   inst_tac x660f6f2d70ecffff h [(hu.first (by decide)).1, (hu.first (by decide)).2, hl.1, hl.2, ha]
 
 /-- `movdqu xmm2, xmmword ptr [rsi]` -/
-@[isakit_exec] theorem movdqu_f30f6f16 (s : State) (m : Memory) (h : Running s)
+@[isakit_exec] theorem movdqu_f30f6f16 (s : State) (e : MemEnv) (h : Running s)
     (hu : User (s.GPR 6#5) 16) :
-    xf30f6f16 s m 0x166f0ff3#120 =
-      ⟨.Retired, setX (next s 0x166f0ff3#120 4#64) 2#5 (m.read (s.GPR 6#5) 128), m, default⟩ := by
+    xf30f6f16 s e 0x166f0ff3#120 =
+      ⟨.Retired, setX (next s 0x166f0ff3#120 4#64) 2#5 (e.mem.read (s.GPR 6#5) 128), (e.loaded (s.GPR 6#5) 128), default⟩ := by
   have hl := hu.canonical 15#64 (by decide)
   try simp only [isakit_exec] at hl
   inst_tac xf30f6f16 h [(hu.first (by decide)).1, (hu.first (by decide)).2, hl.1, hl.2]
 
 /-- `movdqu xmm4, xmmword ptr [rsi + 0x20]` -/
-@[isakit_exec] theorem movdqu_f30f6f6620 (s : State) (m : Memory) (h : Running s)
+@[isakit_exec] theorem movdqu_f30f6f6620 (s : State) (e : MemEnv) (h : Running s)
     (hu : User (s.GPR 6#5 + 0x20#64) 16) :
-    xf30f6f6620 s m 0x20666f0ff3#120 =
-      ⟨.Retired, setX (next s 0x20666f0ff3#120 5#64) 4#5 (m.read (s.GPR 6#5 + 0x20#64) 128), m, default⟩ := by
+    xf30f6f6620 s e 0x20666f0ff3#120 =
+      ⟨.Retired, setX (next s 0x20666f0ff3#120 5#64) 4#5 (e.mem.read (s.GPR 6#5 + 0x20#64) 128), (e.loaded (s.GPR 6#5 + 0x20#64) 128), default⟩ := by
   have hl := hu.canonical 15#64 (by decide)
   try simp only [isakit_exec] at hl
   inst_tac xf30f6f6620 h [(hu.first (by decide)).1, (hu.first (by decide)).2, hl.1, hl.2]
 
 /-- `pshufb xmm0, xmm5` -/
-@[isakit_exec] theorem pshufb_660f3800c5 (s : State) (m : Memory) (h : Running s) :
-    x660f3800c5 s m 0xc500380f66#120 =
-      ⟨.Retired, setX (next s 0xc500380f66#120 5#64) 0#5 (shuffle (X s 0#5) (X s 5#5)), m, default⟩ := by
+@[isakit_exec] theorem pshufb_660f3800c5 (s : State) (e : MemEnv) (h : Running s) :
+    x660f3800c5 s e 0xc500380f66#120 =
+      ⟨.Retired, setX (next s 0xc500380f66#120 5#64) 0#5 (shuffle (X s 0#5) (X s 5#5)), e, default⟩ := by
   inst_tac x660f3800c5 h [true_and]
 
 /-- `movdqa xmm1, xmm0` -/
-@[isakit_exec] theorem movdqa_660f6fc8 (s : State) (m : Memory) (h : Running s) :
-    x660f6fc8 s m 0xc86f0f66#120 =
-      ⟨.Retired, setX (next s 0xc86f0f66#120 4#64) 1#5 (X s 0#5), m, default⟩ := by
+@[isakit_exec] theorem movdqa_660f6fc8 (s : State) (e : MemEnv) (h : Running s) :
+    x660f6fc8 s e 0xc86f0f66#120 =
+      ⟨.Retired, setX (next s 0xc86f0f66#120 4#64) 1#5 (X s 0#5), e, default⟩ := by
   inst_tac x660f6fc8 h [true_and]
 
 /-- `pshufd xmm3, xmm0, 0x4e` -/
-@[isakit_exec] theorem pshufd_660f70d84e (s : State) (m : Memory) (h : Running s) :
-    x660f70d84e s m 0x4ed8700f66#120 =
-      ⟨.Retired, setX (next s 0x4ed8700f66#120 5#64) 3#5 (swap (X s 0#5)), m, default⟩ := by
+@[isakit_exec] theorem pshufd_660f70d84e (s : State) (e : MemEnv) (h : Running s) :
+    x660f70d84e s e 0x4ed8700f66#120 =
+      ⟨.Retired, setX (next s 0x4ed8700f66#120 5#64) 3#5 (swap (X s 0#5)), e, default⟩ := by
   inst_tac x660f70d84e h [true_and]
 
 /-- `pxor xmm3, xmm0` -/
-@[isakit_exec] theorem pxor_660fefd8 (s : State) (m : Memory) (h : Running s) :
-    x660fefd8 s m 0xd8ef0f66#120 =
-      ⟨.Retired, setX (next s 0xd8ef0f66#120 4#64) 3#5 ((X s 3#5) ^^^ (X s 0#5)), m, default⟩ := by
+@[isakit_exec] theorem pxor_660fefd8 (s : State) (e : MemEnv) (h : Running s) :
+    x660fefd8 s e 0xd8ef0f66#120 =
+      ⟨.Retired, setX (next s 0xd8ef0f66#120 4#64) 3#5 ((X s 3#5) ^^^ (X s 0#5)), e, default⟩ := by
   inst_tac x660fefd8 h [true_and]
 
 set_option maxRecDepth 100000 in
 /-- `pclmulqdq xmm0, xmm2, 0x0` -/
-@[isakit_exec] theorem pclmulqdq_660f3a44c200 (s : State) (m : Memory) (h : Running s) :
-    x660f3a44c200 s m 0xc2443a0f66#120 =
-      ⟨.Retired, setX (next s 0xc2443a0f66#120 6#64) 0#5 (Isakit.clmul 128 (lo (X s 0#5)) (lo (X s 2#5))), m, default⟩ := by
+@[isakit_exec] theorem pclmulqdq_660f3a44c200 (s : State) (e : MemEnv) (h : Running s) :
+    x660f3a44c200 s e 0xc2443a0f66#120 =
+      ⟨.Retired, setX (next s 0xc2443a0f66#120 6#64) 0#5 (Isakit.clmul 128 (lo (X s 0#5)) (lo (X s 2#5))), e, default⟩ := by
   clmul_tac x660f3a44c200 x660f3a44c200.part1 h
 
 set_option maxRecDepth 100000 in
 /-- `pclmulqdq xmm1, xmm2, 0x11` -/
-@[isakit_exec] theorem pclmulqdq_660f3a44ca11 (s : State) (m : Memory) (h : Running s) :
-    x660f3a44ca11 s m 0x11ca443a0f66#120 =
-      ⟨.Retired, setX (next s 0x11ca443a0f66#120 6#64) 1#5 (Isakit.clmul 128 (hi (X s 1#5)) (hi (X s 2#5))), m, default⟩ := by
+@[isakit_exec] theorem pclmulqdq_660f3a44ca11 (s : State) (e : MemEnv) (h : Running s) :
+    x660f3a44ca11 s e 0x11ca443a0f66#120 =
+      ⟨.Retired, setX (next s 0x11ca443a0f66#120 6#64) 1#5 (Isakit.clmul 128 (hi (X s 1#5)) (hi (X s 2#5))), e, default⟩ := by
   clmul_tac x660f3a44ca11 x660f3a44ca11.part1 h
 
 set_option maxRecDepth 100000 in
 /-- `pclmulqdq xmm3, xmm4, 0x0` -/
-@[isakit_exec] theorem pclmulqdq_660f3a44dc00 (s : State) (m : Memory) (h : Running s) :
-    x660f3a44dc00 s m 0xdc443a0f66#120 =
-      ⟨.Retired, setX (next s 0xdc443a0f66#120 6#64) 3#5 (Isakit.clmul 128 (lo (X s 3#5)) (lo (X s 4#5))), m, default⟩ := by
+@[isakit_exec] theorem pclmulqdq_660f3a44dc00 (s : State) (e : MemEnv) (h : Running s) :
+    x660f3a44dc00 s e 0xdc443a0f66#120 =
+      ⟨.Retired, setX (next s 0xdc443a0f66#120 6#64) 3#5 (Isakit.clmul 128 (lo (X s 3#5)) (lo (X s 4#5))), e, default⟩ := by
   clmul_tac x660f3a44dc00 x660f3a44dc00.part1 h
 
 /-- `pxor xmm3, xmm1` -/
-@[isakit_exec] theorem pxor_660fefd9 (s : State) (m : Memory) (h : Running s) :
-    x660fefd9 s m 0xd9ef0f66#120 =
-      ⟨.Retired, setX (next s 0xd9ef0f66#120 4#64) 3#5 ((X s 3#5) ^^^ (X s 1#5)), m, default⟩ := by
+@[isakit_exec] theorem pxor_660fefd9 (s : State) (e : MemEnv) (h : Running s) :
+    x660fefd9 s e 0xd9ef0f66#120 =
+      ⟨.Retired, setX (next s 0xd9ef0f66#120 4#64) 3#5 ((X s 3#5) ^^^ (X s 1#5)), e, default⟩ := by
   inst_tac x660fefd9 h [true_and]
 
 /-- `movdqa xmm4, xmm3` -/
-@[isakit_exec] theorem movdqa_660f6fe3 (s : State) (m : Memory) (h : Running s) :
-    x660f6fe3 s m 0xe36f0f66#120 =
-      ⟨.Retired, setX (next s 0xe36f0f66#120 4#64) 4#5 (X s 3#5), m, default⟩ := by
+@[isakit_exec] theorem movdqa_660f6fe3 (s : State) (e : MemEnv) (h : Running s) :
+    x660f6fe3 s e 0xe36f0f66#120 =
+      ⟨.Retired, setX (next s 0xe36f0f66#120 4#64) 4#5 (X s 3#5), e, default⟩ := by
   inst_tac x660f6fe3 h [true_and]
 
 /-- `psrldq xmm3, 0x8` -/
-@[isakit_exec] theorem psrldq_660f73db08 (s : State) (m : Memory) (h : Running s) :
-    x660f73db08 s m 0x8db730f66#120 =
-      ⟨.Retired, setX (next s 0x8db730f66#120 5#64) 3#5 ((X s 3#5) >>> 64), m, default⟩ := by
+@[isakit_exec] theorem psrldq_660f73db08 (s : State) (e : MemEnv) (h : Running s) :
+    x660f73db08 s e 0x8db730f66#120 =
+      ⟨.Retired, setX (next s 0x8db730f66#120 5#64) 3#5 ((X s 3#5) >>> 64), e, default⟩ := by
   inst_tac x660f73db08 h [true_and]
 
 /-- `pslldq xmm4, 0x8` -/
-@[isakit_exec] theorem pslldq_660f73fc08 (s : State) (m : Memory) (h : Running s) :
-    x660f73fc08 s m 0x8fc730f66#120 =
-      ⟨.Retired, setX (next s 0x8fc730f66#120 5#64) 4#5 ((X s 4#5) <<< 64), m, default⟩ := by
+@[isakit_exec] theorem pslldq_660f73fc08 (s : State) (e : MemEnv) (h : Running s) :
+    x660f73fc08 s e 0x8fc730f66#120 =
+      ⟨.Retired, setX (next s 0x8fc730f66#120 5#64) 4#5 ((X s 4#5) <<< 64), e, default⟩ := by
   inst_tac x660f73fc08 h [true_and]
 
 /-- `pxor xmm1, xmm3` -/
-@[isakit_exec] theorem pxor_660fefcb (s : State) (m : Memory) (h : Running s) :
-    x660fefcb s m 0xcbef0f66#120 =
-      ⟨.Retired, setX (next s 0xcbef0f66#120 4#64) 1#5 ((X s 1#5) ^^^ (X s 3#5)), m, default⟩ := by
+@[isakit_exec] theorem pxor_660fefcb (s : State) (e : MemEnv) (h : Running s) :
+    x660fefcb s e 0xcbef0f66#120 =
+      ⟨.Retired, setX (next s 0xcbef0f66#120 4#64) 1#5 ((X s 1#5) ^^^ (X s 3#5)), e, default⟩ := by
   inst_tac x660fefcb h [true_and]
 
 /-- `pxor xmm0, xmm4` -/
-@[isakit_exec] theorem pxor_660fefc4 (s : State) (m : Memory) (h : Running s) :
-    x660fefc4 s m 0xc4ef0f66#120 =
-      ⟨.Retired, setX (next s 0xc4ef0f66#120 4#64) 0#5 ((X s 0#5) ^^^ (X s 4#5)), m, default⟩ := by
+@[isakit_exec] theorem pxor_660fefc4 (s : State) (e : MemEnv) (h : Running s) :
+    x660fefc4 s e 0xc4ef0f66#120 =
+      ⟨.Retired, setX (next s 0xc4ef0f66#120 4#64) 0#5 ((X s 0#5) ^^^ (X s 4#5)), e, default⟩ := by
   inst_tac x660fefc4 h [true_and]
 
 /-- `movdqa xmm4, xmm0` -/
-@[isakit_exec] theorem movdqa_660f6fe0 (s : State) (m : Memory) (h : Running s) :
-    x660f6fe0 s m 0xe06f0f66#120 =
-      ⟨.Retired, setX (next s 0xe06f0f66#120 4#64) 4#5 (X s 0#5), m, default⟩ := by
+@[isakit_exec] theorem movdqa_660f6fe0 (s : State) (e : MemEnv) (h : Running s) :
+    x660f6fe0 s e 0xe06f0f66#120 =
+      ⟨.Retired, setX (next s 0xe06f0f66#120 4#64) 4#5 (X s 0#5), e, default⟩ := by
   inst_tac x660f6fe0 h [true_and]
 
 /-- `movdqa xmm3, xmm0` -/
-@[isakit_exec] theorem movdqa_660f6fd8 (s : State) (m : Memory) (h : Running s) :
-    x660f6fd8 s m 0xd86f0f66#120 =
-      ⟨.Retired, setX (next s 0xd86f0f66#120 4#64) 3#5 (X s 0#5), m, default⟩ := by
+@[isakit_exec] theorem movdqa_660f6fd8 (s : State) (e : MemEnv) (h : Running s) :
+    x660f6fd8 s e 0xd86f0f66#120 =
+      ⟨.Retired, setX (next s 0xd86f0f66#120 4#64) 3#5 (X s 0#5), e, default⟩ := by
   inst_tac x660f6fd8 h [true_and]
 
 /-- `psllq xmm0, 0x5` -/
-@[isakit_exec] theorem psllq_660f73f005 (s : State) (m : Memory) (h : Running s) :
-    x660f73f005 s m 0x5f0730f66#120 =
-      ⟨.Retired, setX (next s 0x5f0730f66#120 5#64) 0#5 (shl2d 5 (X s 0#5)), m, default⟩ := by
+@[isakit_exec] theorem psllq_660f73f005 (s : State) (e : MemEnv) (h : Running s) :
+    x660f73f005 s e 0x5f0730f66#120 =
+      ⟨.Retired, setX (next s 0x5f0730f66#120 5#64) 0#5 (shl2d 5 (X s 0#5)), e, default⟩ := by
   inst_tac x660f73f005 h [true_and]
 
 /-- `psllq xmm0, 0x1` -/
-@[isakit_exec] theorem psllq_660f73f001 (s : State) (m : Memory) (h : Running s) :
-    x660f73f001 s m 0x1f0730f66#120 =
-      ⟨.Retired, setX (next s 0x1f0730f66#120 5#64) 0#5 (shl2d 1 (X s 0#5)), m, default⟩ := by
+@[isakit_exec] theorem psllq_660f73f001 (s : State) (e : MemEnv) (h : Running s) :
+    x660f73f001 s e 0x1f0730f66#120 =
+      ⟨.Retired, setX (next s 0x1f0730f66#120 5#64) 0#5 (shl2d 1 (X s 0#5)), e, default⟩ := by
   inst_tac x660f73f001 h [true_and]
 
 /-- `pxor xmm0, xmm3` -/
-@[isakit_exec] theorem pxor_660fefc3 (s : State) (m : Memory) (h : Running s) :
-    x660fefc3 s m 0xc3ef0f66#120 =
-      ⟨.Retired, setX (next s 0xc3ef0f66#120 4#64) 0#5 ((X s 0#5) ^^^ (X s 3#5)), m, default⟩ := by
+@[isakit_exec] theorem pxor_660fefc3 (s : State) (e : MemEnv) (h : Running s) :
+    x660fefc3 s e 0xc3ef0f66#120 =
+      ⟨.Retired, setX (next s 0xc3ef0f66#120 4#64) 0#5 ((X s 0#5) ^^^ (X s 3#5)), e, default⟩ := by
   inst_tac x660fefc3 h [true_and]
 
 /-- `psllq xmm0, 0x39` -/
-@[isakit_exec] theorem psllq_660f73f039 (s : State) (m : Memory) (h : Running s) :
-    x660f73f039 s m 0x39f0730f66#120 =
-      ⟨.Retired, setX (next s 0x39f0730f66#120 5#64) 0#5 (shl2d 57 (X s 0#5)), m, default⟩ := by
+@[isakit_exec] theorem psllq_660f73f039 (s : State) (e : MemEnv) (h : Running s) :
+    x660f73f039 s e 0x39f0730f66#120 =
+      ⟨.Retired, setX (next s 0x39f0730f66#120 5#64) 0#5 (shl2d 57 (X s 0#5)), e, default⟩ := by
   inst_tac x660f73f039 h [true_and]
 
 /-- `pslldq xmm0, 0x8` -/
-@[isakit_exec] theorem pslldq_660f73f808 (s : State) (m : Memory) (h : Running s) :
-    x660f73f808 s m 0x8f8730f66#120 =
-      ⟨.Retired, setX (next s 0x8f8730f66#120 5#64) 0#5 ((X s 0#5) <<< 64), m, default⟩ := by
+@[isakit_exec] theorem pslldq_660f73f808 (s : State) (e : MemEnv) (h : Running s) :
+    x660f73f808 s e 0x8f8730f66#120 =
+      ⟨.Retired, setX (next s 0x8f8730f66#120 5#64) 0#5 ((X s 0#5) <<< 64), e, default⟩ := by
   inst_tac x660f73f808 h [true_and]
 
 /-- `psrlq xmm0, 0x1` -/
-@[isakit_exec] theorem psrlq_660f73d001 (s : State) (m : Memory) (h : Running s) :
-    x660f73d001 s m 0x1d0730f66#120 =
-      ⟨.Retired, setX (next s 0x1d0730f66#120 5#64) 0#5 (ushr2d 1 (X s 0#5)), m, default⟩ := by
+@[isakit_exec] theorem psrlq_660f73d001 (s : State) (e : MemEnv) (h : Running s) :
+    x660f73d001 s e 0x1d0730f66#120 =
+      ⟨.Retired, setX (next s 0x1d0730f66#120 5#64) 0#5 (ushr2d 1 (X s 0#5)), e, default⟩ := by
   inst_tac x660f73d001 h [true_and]
 
 /-- `pxor xmm1, xmm4` -/
-@[isakit_exec] theorem pxor_660fefcc (s : State) (m : Memory) (h : Running s) :
-    x660fefcc s m 0xccef0f66#120 =
-      ⟨.Retired, setX (next s 0xccef0f66#120 4#64) 1#5 ((X s 1#5) ^^^ (X s 4#5)), m, default⟩ := by
+@[isakit_exec] theorem pxor_660fefcc (s : State) (e : MemEnv) (h : Running s) :
+    x660fefcc s e 0xccef0f66#120 =
+      ⟨.Retired, setX (next s 0xccef0f66#120 4#64) 1#5 ((X s 1#5) ^^^ (X s 4#5)), e, default⟩ := by
   inst_tac x660fefcc h [true_and]
 
 /-- `pxor xmm4, xmm0` -/
-@[isakit_exec] theorem pxor_660fefe0 (s : State) (m : Memory) (h : Running s) :
-    x660fefe0 s m 0xe0ef0f66#120 =
-      ⟨.Retired, setX (next s 0xe0ef0f66#120 4#64) 4#5 ((X s 4#5) ^^^ (X s 0#5)), m, default⟩ := by
+@[isakit_exec] theorem pxor_660fefe0 (s : State) (e : MemEnv) (h : Running s) :
+    x660fefe0 s e 0xe0ef0f66#120 =
+      ⟨.Retired, setX (next s 0xe0ef0f66#120 4#64) 4#5 ((X s 4#5) ^^^ (X s 0#5)), e, default⟩ := by
   inst_tac x660fefe0 h [true_and]
 
 /-- `psrlq xmm0, 0x5` -/
-@[isakit_exec] theorem psrlq_660f73d005 (s : State) (m : Memory) (h : Running s) :
-    x660f73d005 s m 0x5d0730f66#120 =
-      ⟨.Retired, setX (next s 0x5d0730f66#120 5#64) 0#5 (ushr2d 5 (X s 0#5)), m, default⟩ := by
+@[isakit_exec] theorem psrlq_660f73d005 (s : State) (e : MemEnv) (h : Running s) :
+    x660f73d005 s e 0x5d0730f66#120 =
+      ⟨.Retired, setX (next s 0x5d0730f66#120 5#64) 0#5 (ushr2d 5 (X s 0#5)), e, default⟩ := by
   inst_tac x660f73d005 h [true_and]
 
 /-- `pxor xmm0, xmm1` -/
-@[isakit_exec] theorem pxor_660fefc1 (s : State) (m : Memory) (h : Running s) :
-    x660fefc1 s m 0xc1ef0f66#120 =
-      ⟨.Retired, setX (next s 0xc1ef0f66#120 4#64) 0#5 ((X s 0#5) ^^^ (X s 1#5)), m, default⟩ := by
+@[isakit_exec] theorem pxor_660fefc1 (s : State) (e : MemEnv) (h : Running s) :
+    x660fefc1 s e 0xc1ef0f66#120 =
+      ⟨.Retired, setX (next s 0xc1ef0f66#120 4#64) 0#5 ((X s 0#5) ^^^ (X s 1#5)), e, default⟩ := by
   inst_tac x660fefc1 h [true_and]
 
 /-- `movdqu xmmword ptr [rdi], xmm0` -/
-@[isakit_exec] theorem movdqu_f30f7f07 (s : State) (m : Memory) (h : Running s)
+@[isakit_exec] theorem movdqu_f30f7f07 (s : State) (e : MemEnv) (h : Running s)
     (hu : User (s.GPR 7#5) 16) :
-    xf30f7f07 s m 0x77f0ff3#120 =
-      ⟨.Retired, (next s 0x77f0ff3#120 4#64), (m.write (s.GPR 7#5) 128 (X s 0#5)), default⟩ := by
+    xf30f7f07 s e 0x77f0ff3#120 =
+      ⟨.Retired, (next s 0x77f0ff3#120 4#64), (e.stored (s.GPR 7#5) 128 (X s 0#5)), default⟩ := by
   have hl := hu.canonical 15#64 (by decide)
   try simp only [isakit_exec] at hl
   inst_tac xf30f7f07 h [(hu.first (by decide)).1, (hu.first (by decide)).2, hl.1, hl.2]
 
 /-- `rep ret` -/
-@[isakit_exec] theorem ret_f3c3 (s : State) (m : Memory) (h : Running s)
+@[isakit_exec] theorem ret_f3c3 (s : State) (e : MemEnv) (h : Running s)
     (hu : User (s.GPR 4#5) 8)
-    (hr : User (m.read (s.GPR 4#5) 64) 1) :
-    xf3c3 s m 0xc3f3#120 =
+    (hr : User (e.mem.read (s.GPR 4#5) 64) 1) :
+    xf3c3 s e 0xc3f3#120 =
       ⟨.Retired, { (next s 0xc3f3#120 2#64) with
-          Branch_Taken := true, RIP := m.read (s.GPR 4#5) 64,
-          GPR := Isakit.update s.GPR 4#5 (s.GPR 4#5 + 8#64) }, m, default⟩ := by
+          Branch_Taken := true, RIP := e.mem.read (s.GPR 4#5) 64,
+          GPR := Isakit.update s.GPR 4#5 (s.GPR 4#5 + 8#64) }, (e.loaded (s.GPR 4#5) 64), default⟩ := by
   have hl := hu.canonical 7#64 (by decide)
   inst_simp xf3c3 h [(hu.first (by decide)).1, (hu.first (by decide)).2, hl.1, hl.2, (hr.first (by decide)).1, (hr.first (by decide)).2]
 

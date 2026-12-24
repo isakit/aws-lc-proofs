@@ -32,12 +32,12 @@ def state : State :=
     R := Isakit.update (Isakit.update (fun _ => 0#64) 0#5 0x1000#64) 1#5 0x2000#64
       |> (Isakit.update · 30#5 lr) }
 
-def result : Result Memory := run base program.length state memory
+def result : Result MemEnv := run base program.length state (.ofMemory memory)
 
 #guard result.outcome == .Retired
 #guard result.state.PC == lr
-#guard bswap (result.env.read 0x1000#64 128) == mul X H
-#guard bswap (result.env.read 0x1000#64 128) ==
+#guard bswap (result.env.mem.read 0x1000#64 128) == mul X H
+#guard bswap (result.env.mem.read 0x1000#64 128) ==
   0x5e2ec746917062882c85b0685353deb7#128
 
 end AwsLc.GcmGmultV8.Test

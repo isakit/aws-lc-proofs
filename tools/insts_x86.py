@@ -89,26 +89,32 @@ theorem X_setX_other (s : State) {{i j : BitVec 5}} (v : BitVec 128) (h : j ≠ 
   simp only [X, setX, Isakit.update_other _ _ h]
 
 @[isakit_exec] theorem X_next (s : State) (w : BitVec 120) (n : BitVec 64)
-    (i : BitVec 5) : X (next s w n) i = X s i := rfl
+    (i : BitVec 5) : X (next s w n) i = X s i := by
+  simp only [X, next]
 
 @[isakit_exec] theorem GPR_setX (s : State) (i : BitVec 5) (v : BitVec 128) :
-    (setX s i v).GPR = s.GPR := rfl
+    (setX s i v).GPR = s.GPR := by
+  simp only [setX]
 
 @[isakit_exec] theorem GPR_next (s : State) (w : BitVec 120) (n : BitVec 64) :
-    (next s w n).GPR = s.GPR := rfl
+    (next s w n).GPR = s.GPR := by
+  simp only [next]
 
 @[isakit_exec] theorem RIP_setX (s : State) (i : BitVec 5) (v : BitVec 128) :
-    (setX s i v).RIP = s.RIP := rfl
+    (setX s i v).RIP = s.RIP := by
+  simp only [setX]
 
 @[isakit_exec] theorem RIP_next (s : State) (w : BitVec 120) (n : BitVec 64) :
-    (next s w n).RIP = s.RIP + n := rfl
+    (next s w n).RIP = s.RIP + n := by
+  simp only [next]
 
 theorem ZMM_setX_other (s : State) {{i j : BitVec 5}} (v : BitVec 128) (h : j ≠ i) :
     (setX s i v).ZMM j = s.ZMM j := by
   simp only [setX, Isakit.update_other _ _ h]
 
 theorem ZMM_next (s : State) (w : BitVec 120) (n : BitVec 64) :
-    (next s w n).ZMM = s.ZMM := rfl
+    (next s w n).ZMM = s.ZMM := by
+  simp only [next]
 
 theorem upper_setX (s : State) (i j : BitVec 5) (v : BitVec 128) :
     ((setX s i v).ZMM j).extractLsb' 128 384 = (s.ZMM j).extractLsb' 128 384 := by
@@ -119,10 +125,12 @@ theorem upper_setX (s : State) (i j : BitVec 5) (v : BitVec 128) :
   · rw [ZMM_setX_other s v h]
 
 theorem RFLAGS_setX (s : State) (i : BitVec 5) (v : BitVec 128) :
-    (setX s i v).RFLAGS = s.RFLAGS := rfl
+    (setX s i v).RFLAGS = s.RFLAGS := by
+  simp only [setX]
 
 theorem RFLAGS_next (s : State) (w : BitVec 120) (n : BitVec 64) :
-    (next s w n).RFLAGS = s.RFLAGS &&& ~~~0x10000#64 := rfl
+    (next s w n).RFLAGS = s.RFLAGS &&& ~~~0x10000#64 := by
+  simp only [next]
 
 theorem resume_clear (f : BitVec 64) :
     f.extractLsb' 17 47 ++ 0#1 ++ f.extractLsb' 0 16 = f &&& ~~~0x10000#64 := by
@@ -274,7 +282,7 @@ def imm(text):
 
 
 def effect(code, asm):
-    """Returns the state, the memory, the hypotheses, the tactic, and the facts
+    """Returns the state, the environment, the hypotheses, the tactic, and the facts
     for the tactic, of the lemma of an instruction."""
     mnemonic, _, rest = asm.partition(" ")
     ops = [o.strip() for o in rest.split(",")] if rest else []
@@ -282,47 +290,48 @@ def effect(code, asm):
     after = f"(next s {window} {len(code)}#64)"
     set_x = lambda d, value: f"setX {after} {reg(d)} {value}"
     if mnemonic == "endbr64":
-        return after, "m", [], "", [], "inst"
+        return after, "e", [], "", [], "inst"
     if asm == "rep ret":
         hyps = ["(hu : User (s.GPR 4#5) 8)",
-                "(hr : User (m.read (s.GPR 4#5) 64) 1)"]
+                "(hr : User (e.mem.read (s.GPR 4#5) 64) 1)"]
         setup = ("  have hl := hu.canonical 7#64 (by decide)\n")
         facts = ["(hu.first (by decide)).1", "(hu.first (by decide)).2",
                  "hl.1", "hl.2", "(hr.first (by decide)).1",
                  "(hr.first (by decide)).2"]
         state = (f"{{ {after} with\n          Branch_Taken := true, "
-                 "RIP := m.read (s.GPR 4#5) 64,\n          "
+                 "RIP := e.mem.read (s.GPR 4#5) 64,\n          "
                  "GPR := Isakit.update s.GPR 4#5 (s.GPR 4#5 + 8#64) }")
-        return state, "m", hyps, setup, facts, "ret"
+        return state, "(e.loaded (s.GPR 4#5) 64)", hyps, setup, facts, "ret"
     if mnemonic in ("movdqu", "movdqa") and len(ops) == 2:
         if not is_mem(ops[0]) and not is_mem(ops[1]):
-            return set_x(ops[0], x(ops[1])), "m", [], "", [], "inst"
+            return set_x(ops[0], x(ops[1])), "e", [], "", [], "inst"
         a = Address(ops[0] if is_mem(ops[0]) else ops[1], len(code))
         hyps, facts = [a.hyp], list(a.facts)
         if mnemonic == "movdqa":
             hyps.append(f"(ha : ({a.term}).extractLsb' 0 4 = 0#4)")
             facts.append("ha")
         if is_mem(ops[0]):
-            return (after, f"(m.write ({a.term}) 128 {x(ops[1])})", hyps,
+            return (after, f"(e.stored ({a.term}) 128 {x(ops[1])})", hyps,
                     a.setup, facts, "inst")
-        return (set_x(ops[0], f"(m.read ({a.term}) 128)"), "m", hyps, a.setup,
-                facts, "inst")
+        return (set_x(ops[0], f"(e.mem.read ({a.term}) 128)"),
+                f"(e.loaded ({a.term}) 128)", hyps, a.setup, facts, "inst")
     if mnemonic in ("pxor", "por", "pand") and len(ops) == 2:
         sym = {"pxor": "^^^", "por": "|||", "pand": "&&&"}[mnemonic]
         if is_mem(ops[1]):
             a = Address(ops[1], len(code))
-            return (set_x(ops[0], f"({x(ops[0])} {sym} m.read ({a.term}) 128)"),
-                    "m", [a.hyp, f"(ha : ({a.term}).extractLsb' 0 4 = 0#4)"],
+            return (set_x(ops[0], f"({x(ops[0])} {sym} e.mem.read ({a.term}) 128)"),
+                    f"(e.loaded ({a.term}) 128)",
+                    [a.hyp, f"(ha : ({a.term}).extractLsb' 0 4 = 0#4)"],
                     a.setup, a.facts + ["ha"], "inst")
-        return (set_x(ops[0], f"({x(ops[0])} {sym} {x(ops[1])})"), "m", [], "",
+        return (set_x(ops[0], f"({x(ops[0])} {sym} {x(ops[1])})"), "e", [], "",
                 [], "inst")
     if mnemonic in ("psllq", "psrlq") and len(ops) == 2:
         fn = "shl2d" if mnemonic == "psllq" else "ushr2d"
-        return (set_x(ops[0], f"({fn} {imm(ops[1])} {x(ops[0])})"), "m", [], "",
+        return (set_x(ops[0], f"({fn} {imm(ops[1])} {x(ops[0])})"), "e", [], "",
                 [], "inst")
     if mnemonic in ("pslldq", "psrldq") and len(ops) == 2:
         sym = "<<<" if mnemonic == "pslldq" else ">>>"
-        return (set_x(ops[0], f"({x(ops[0])} {sym} {8 * imm(ops[1])})"), "m",
+        return (set_x(ops[0], f"({x(ops[0])} {sym} {8 * imm(ops[1])})"), "e",
                 [], "", [], "inst")
     if mnemonic == "pshufd" and len(ops) == 3:
         order = imm(ops[2])
@@ -332,22 +341,22 @@ def effect(code, asm):
             value = f"(dup4s {order & 3} {x(ops[1])})"
         else:
             raise Unsupported(asm)
-        return set_x(ops[0], value), "m", [], "", [], "inst"
+        return set_x(ops[0], value), "e", [], "", [], "inst"
     if mnemonic == "pshufb" and len(ops) == 2 and not is_mem(ops[1]):
-        return (set_x(ops[0], f"(shuffle {x(ops[0])} {x(ops[1])})"), "m", [],
+        return (set_x(ops[0], f"(shuffle {x(ops[0])} {x(ops[1])})"), "e", [],
                 "", [], "inst")
     if mnemonic == "pcmpgtd" and len(ops) == 2 and not is_mem(ops[1]):
-        return (set_x(ops[0], f"(gt4s {x(ops[0])} {x(ops[1])})"), "m", [], "",
+        return (set_x(ops[0], f"(gt4s {x(ops[0])} {x(ops[1])})"), "e", [], "",
                 [], "inst")
     if mnemonic == "palignr" and len(ops) == 3 and imm(ops[2]) == 8 and \
             not is_mem(ops[1]):
-        return (set_x(ops[0], f"(lo {x(ops[0])} ++ hi {x(ops[1])})"), "m", [],
+        return (set_x(ops[0], f"(lo {x(ops[0])} ++ hi {x(ops[1])})"), "e", [],
                 "", [], "inst")
     if mnemonic == "pclmulqdq" and len(ops) == 3 and not is_mem(ops[1]):
         half = {0: "lo", 1: "hi"}
         a, b = half[imm(ops[2]) & 1], half[imm(ops[2]) >> 4]
         return (set_x(ops[0], f"(Isakit.clmul 128 ({a} {x(ops[0])}) "
-                              f"({b} {x(ops[1])}))"), "m", [], "", [], "clmul")
+                              f"({b} {x(ops[1])}))"), "e", [], "", [], "clmul")
     raise Unsupported(asm)
 
 
@@ -365,7 +374,7 @@ def main():
             continue
         seen.add(code)
         try:
-            state, mem, hyps, setup, facts, kind = effect(code, asm)
+            state, env, hyps, setup, facts, kind = effect(code, asm)
         except (Unsupported, IndexError, KeyError, ValueError):
             sys.exit(f"error: unsupported instruction: {asm}")
         name = f"x{code.hex()}"
@@ -380,9 +389,9 @@ def main():
             proof = f"{setup}  inst_tac {name} h [{', '.join(facts or ['true_and'])}]\n"
         out.append(f"/-- `{asm}` -/\n")
         out.append(f"@[isakit_exec] theorem {asm.split()[-1 if kind == 'ret' else 0]}"
-                   f"_{code.hex()} (s : State) (m : Memory) (h : Running s)"
+                   f"_{code.hex()} (s : State) (e : MemEnv) (h : Running s)"
                    f"{binders} :\n"
-                   f"    {name} s m {window} =\n      ⟨.Retired, {state}, {mem}, "
+                   f"    {name} s e {window} =\n      ⟨.Retired, {state}, {env}, "
                    f"default⟩ := by\n{proof}\n")
     out.append(f"end AwsLc.{module}\n")
     with open(path, "w") as f:

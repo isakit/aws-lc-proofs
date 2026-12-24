@@ -117,7 +117,7 @@ equations of the values that differ. -/
 macro "inst_simp" : tactic => `(tactic| (
   simp only [setV, V, lo, hi, swap, kar, rev64, shl2d, ushr2d, sshr4s, dup4s,
     word, subC, subV, addC, addV, memoryEnv_Mem_64, memoryEnv_Mem_set_64,
-    read_128, BitVec.add_assoc, BitVec.reduceAdd, Result.mk.injEq,
+    MemEnv.mem_loaded, read_128, BitVec.add_assoc, BitVec.reduceAdd, Result.mk.injEq,
     State.mk.injEq, update_eq_update, update2_eq_update2, update3_eq_update3,
     update4_eq_update4,{pstate} ne_eq, BitVec.reduceEq, not_false_eq_true, lo_low128, hi_low128, and_true,
     true_and]))
@@ -242,7 +242,7 @@ def effect(asm, addr=0):
     hypothesis it needs about the target of a branch, if any."""
     mnemonic, _, rest = asm.partition(" ")
     ops = operands(rest)
-    retired = lambda state, mem="m": f"⟨.Retired, {state}, {mem}⟩"
+    retired = lambda state, env="e": f"⟨.Retired, {state}, {env}⟩"
     set_v = lambda d, value: retired(f"setV s {reg(d)} {value}")
     if mnemonic in ("eor", "and", "orr"):
         arrangement(ops, "16b")
@@ -296,26 +296,28 @@ def effect(asm, addr=0):
         arrangement(regs, "2d")
         base = reg(ops[1].strip("[]"))
         if mnemonic == "ld1" and len(ops) in (2, 3):
-            state = "s"
+            state, env = "s", "e"
             for k, r in enumerate(regs):
-                state = f"setV ({state}) {reg(r)} (m.read {address(base, 16 * k)} 128)" \
-                    if k else f"setV s {reg(r)} (m.read {address(base, 0)} 128)"
+                state = f"setV ({state}) {reg(r)} (e.mem.read {address(base, 16 * k)} 128)" \
+                    if k else f"setV s {reg(r)} (e.mem.read {address(base, 0)} 128)"
+                env = (f"(({env}).loaded {address(base, 16 * k)} 64)"
+                       f".loaded {address(base, 16 * k + 8)} 64")
             if len(ops) == 3:
                 step = (literal64(imm(ops[2])) if ops[2].startswith("#")
                         else xreg(ops[2]))
                 state = (f"{{ {state} with R := Isakit.update s.R {base} "
                          f"(s.R {base} + {step}) }}")
-            return retired(state), None
+            return retired(state, env), None
         if mnemonic == "st1":
-            mem = "m"
+            env = "e"
             for k, r in enumerate(regs):
-                mem = (f"(({mem}).write {address(base, 16 * k)} 64 (lo {v(r)}))"
-                       f".write {address(base, 16 * k + 8)} 64 (hi {v(r)})")
+                env = (f"(({env}).stored {address(base, 16 * k)} 64 (lo {v(r)}))"
+                       f".stored {address(base, 16 * k + 8)} 64 (hi {v(r)})")
             state = "s"
             if len(ops) == 3:
                 state = (f"{{ s with R := Isakit.update s.R {base} "
                          f"(s.R {base} + {imm(ops[2])}#64) }}")
-            return retired(state, f"({mem})"), None
+            return retired(state, f"({env})"), None
     if mnemonic == "ret" and not ops:
         return retired("{ s with BTypeNext := 0#2, Branchtypetaken := "
                        ".BranchType_RET, PC := s.R 30#5 }"), \
@@ -388,8 +390,8 @@ def main():
         # The constant of MOVI is irreducible, and its lemma unfolds it.
         unfold = "  unfold bytes16\n" if "bytes16" in rhs else ""
         out.append(f"@[isakit_exec] theorem {name} (s : State) "
-                   f"(m : Memory){hyp} :\n"
-                   f"    {root_name} s m 0x{word:08x}#32 =\n      {rhs} := by\n"
+                   f"(e : MemEnv){hyp} :\n"
+                   f"    {root_name} s e 0x{word:08x}#32 =\n      {rhs} := by\n"
                    f"{unfold}  inst_tac {root_name}\n\n")
     out.append(f"end AwsLc.{module}\n")
     with open(path, "w") as f:
