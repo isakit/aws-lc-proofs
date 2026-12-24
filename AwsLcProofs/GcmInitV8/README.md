@@ -5,8 +5,8 @@
 | Function | `gcm_init_v8` |
 | Instructions | 152 |
 | Source | `crypto/fipsmodule/ghashv8-armx.S` |
-| Theorem | [`gcm_init_v8_correct`](Correct.lean#L19) |
-| Corollary | [`gcm_gmult_v8_of_table`](Correct.lean#L37) |
+| Theorem | [`gcm_init_v8_correct`](Correct.lean#L20) |
+| Corollary | [`gcm_gmult_v8_of_table`](Correct.lean#L41) |
 | Specification | [`GHASH.htable`](../Specs/HTable.lean#L29) |
 | Hand-written Lean | 247 lines |
 | Shared Lean | 299 lines |
@@ -178,24 +178,30 @@
 ## Theorem
 
 ```lean
-theorem gcm_init_v8_correct (base : BitVec 64) (s : State) (m : Memory)
+theorem gcm_init_v8_correct (base : BitVec 64) (s : State) (e : MemEnv)
     (H : BitVec 128) (h_pc : s.PC = base)
-    (h_lr : (s.R 30#5).extractLsb' 55 9 = 0#9)
-    (h_H : m.read (s.R 1#5) 128 = swap H) :
-    let r := run base program.length s m
+    (h_lr : (s.R 30#5).extractLsb' 55 9 = 0#9) (h_safe : e.safe)
+    (h_read_key : Covers e.readable (s.R 1#5) 16)
+    (h_write_table : Covers e.writable (s.R 0#5) 192)
+    (h_H : e.mem.read (s.R 1#5) 128 = swap H) :
+    let r := run base program.length s e
     r.outcome = .Retired ∧ r.state.PC = s.R 30#5 ∧
     r.state.R = Isakit.update s.R 0#5 (s.R 0#5 + 144#64) ∧
-    readTable r.env (s.R 0#5) 12 = htable H ∧
-    (∀ a, 192 ≤ (a - s.R 0#5).toNat → r.env a = m a) ∧
+    readTable r.env.mem (s.R 0#5) 12 = htable H ∧
+    (∀ a, 192 ≤ (a - s.R 0#5).toNat → r.env.mem a = e.mem a) ∧ r.env.safe ∧
     ∀ i ∈ [8#5, 9#5, 10#5, 11#5, 12#5, 13#5, 14#5, 15#5],
       r.state.Z i = s.Z i
 
 theorem gcm_gmult_v8_of_table (base : BitVec 64) (s : GcmGmultV8.Model.State)
-    (m : Memory) (H : BitVec 128) (h_pc : s.PC = base)
-    (h_lr : (s.R 30#5).extractLsb' 55 9 = 0#9)
-    (h_table : readTable m (s.R 1#5) 12 = htable H) :
-    let r := GcmGmultV8.Model.run base GcmGmultV8.Model.program.length s m
-    bswap (r.env.read (s.R 0#5) 128) = mul (bswap (m.read (s.R 0#5) 128)) H
+    (e : MemEnv) (H : BitVec 128) (h_pc : s.PC = base)
+    (h_lr : (s.R 30#5).extractLsb' 55 9 = 0#9) (h_safe : e.safe)
+    (h_read_block : Covers e.readable (s.R 0#5) 16)
+    (h_read_table : Covers e.readable (s.R 1#5) 32)
+    (h_write_block : Covers e.writable (s.R 0#5) 16)
+    (h_table : readTable e.mem (s.R 1#5) 12 = htable H) :
+    let r := GcmGmultV8.Model.run base GcmGmultV8.Model.program.length s e
+    bswap (r.env.mem.read (s.R 0#5) 128) =
+      mul (bswap (e.mem.read (s.R 0#5) 128)) H
 ```
 
 ## Specification

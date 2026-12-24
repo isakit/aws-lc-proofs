@@ -5,7 +5,7 @@
 | Function | `gcm_ghash_v8`, `gcm_ghash_v8_4x` |
 | Instructions | 304 |
 | Source | `crypto/fipsmodule/ghashv8-armx.S` |
-| Theorem | [`gcm_ghash_v8_correct`](Correct.lean#L430) |
+| Theorem | [`gcm_ghash_v8_correct`](Correct.lean#L474) |
 | Specification | [`GHASH.ghash`](../Specs/GHASH.lean#L48) |
 | Hand-written Lean | 821 lines |
 | Shared Lean | 336 lines |
@@ -331,19 +331,23 @@ gcm_ghash_v8_4x:
 ## Theorem
 
 ```lean
-theorem gcm_ghash_v8_correct (base : BitVec 64) (s : State) (m : Memory)
+theorem gcm_ghash_v8_correct (base : BitVec 64) (s : State) (e : MemEnv)
     (H : BitVec 128) (n : Nat) (h_pc : s.PC = base)
     (h_base : base < 0x7fffffffff0000#64)
     (h_lr : (s.R 30#5).extractLsb' 55 9 = 0#9)
-    (h_table : readTable m (s.R 1#5) 12 = htable H)
+    (h_table : readTable e.mem (s.R 1#5) 12 = htable H)
     (h_len : s.R 3#5 = BitVec.ofNat 64 (16 * n)) (h_n : 0 < n)
-    (h_bound : 16 * n < 2 ^ 64) :
-    let r := run base (steps n) s m
+    (h_bound : 16 * n < 2 ^ 64) (h_safe : e.safe)
+    (h_read_hash : Covers e.readable (s.R 0#5) 16)
+    (h_read_table : Covers e.readable (s.R 1#5) 96)
+    (h_read_blocks : Covers e.readable (s.R 2#5) (16 * n))
+    (h_write_hash : Covers e.writable (s.R 0#5) 16) :
+    let r := run base (steps n) s e
     r.outcome = .Retired ∧ r.state.PC = s.R 30#5 ∧
     (∀ i, i ∉ [1#5, 2#5, 3#5, 12#5] → r.state.R i = s.R i) ∧
-    bswap (r.env.read (s.R 0#5) 128) =
-      ghash H (bswap (m.read (s.R 0#5) 128)) (blocks m (s.R 2#5) n) ∧
-    (∀ a, 16#64 ≤ a - s.R 0#5 → r.env a = m a) ∧
+    bswap (r.env.mem.read (s.R 0#5) 128) =
+      ghash H (bswap (e.mem.read (s.R 0#5) 128)) (blocks e.mem (s.R 2#5) n) ∧
+    (∀ a, 16#64 ≤ a - s.R 0#5 → r.env.mem a = e.mem a) ∧ r.env.safe ∧
     ∀ i ∈ [8#5, 9#5, 10#5, 11#5, 12#5, 13#5, 14#5, 15#5], r.state.Z i = s.Z i
 ```
 

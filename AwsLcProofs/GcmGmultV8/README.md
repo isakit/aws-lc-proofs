@@ -5,7 +5,7 @@
 | Function | `gcm_gmult_v8` |
 | Instructions | 27 |
 | Source | `crypto/fipsmodule/ghashv8-armx.S` |
-| Theorem | [`gcm_gmult_v8_correct`](Correct.lean#L24) |
+| Theorem | [`gcm_gmult_v8_correct`](Correct.lean#L25) |
 | Specification | [`GHASH.mul`](../Specs/GHASH.lean#L28) |
 | Hand-written Lean | 303 lines |
 | Shared Lean | 272 lines |
@@ -51,16 +51,20 @@
 ## Theorem
 
 ```lean
-theorem gcm_gmult_v8_correct (base : BitVec 64) (s : State) (m : Memory)
+theorem gcm_gmult_v8_correct (base : BitVec 64) (s : State) (e : MemEnv)
     (H : BitVec 128) (h_pc : s.PC = base)
-    (h_lr : (s.R 30#5).extractLsb' 55 9 = 0#9)
-    (h_table0 : m.read (s.R 1#5) 128 = swap (twist H))
-    (h_table1 : lo (m.read (s.R 1#5 + 16#64) 128) =
+    (h_lr : (s.R 30#5).extractLsb' 55 9 = 0#9) (h_safe : e.safe)
+    (h_read_block : Covers e.readable (s.R 0#5) 16)
+    (h_read_table : Covers e.readable (s.R 1#5) 32)
+    (h_write_block : Covers e.writable (s.R 0#5) 16)
+    (h_table0 : e.mem.read (s.R 1#5) 128 = swap (twist H))
+    (h_table1 : lo (e.mem.read (s.R 1#5 + 16#64) 128) =
       hi (twist H) ^^^ lo (twist H)) :
-    let r := run base program.length s m
+    let r := run base program.length s e
     r.outcome = .Retired ∧ r.state.PC = s.R 30#5 ∧ r.state.R = s.R ∧
-    bswap (r.env.read (s.R 0#5) 128) = mul (bswap (m.read (s.R 0#5) 128)) H ∧
-    (∀ a, 16#64 ≤ a - s.R 0#5 → r.env a = m a) ∧
+    bswap (r.env.mem.read (s.R 0#5) 128) =
+      mul (bswap (e.mem.read (s.R 0#5) 128)) H ∧
+    (∀ a, 16#64 ≤ a - s.R 0#5 → r.env.mem a = e.mem a) ∧ r.env.safe ∧
     ∀ i, i ∉ [0#5, 1#5, 2#5, 3#5, 17#5, 18#5, 19#5, 20#5, 21#5] →
       r.state.Z i = s.Z i
 ```
